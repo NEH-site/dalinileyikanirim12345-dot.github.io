@@ -71,6 +71,7 @@ export default function BookLibrary() {
 
   const cacheText = async (content: string, source: string) => {
     if (!activeBook) return;
+    setLoadError(false);
     await saveBookText(activeBook.id, content, source);
     const fresh = await getStoredBook(activeBook.id);
     setReader(fresh ?? null);
@@ -98,8 +99,8 @@ export default function BookLibrary() {
   };
 
   useEffect(() => {
-    if (activeBook?.kind === "story" && activeBook.sourceUrl && !reader) void downloadPublicText();
-    // Hikâye kartına ilk tıklama, ayrıntı ekranında bekletmeden okuyucuyu hazırlar.
+    if (activeBook?.rights === "public-domain-us-verified" && activeBook.sourceUrl && !reader) void downloadPublicText();
+    // Doğrulanmış eserlerde kart tıklaması doğrudan yerel okuyucuyu hazırlar.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeBook?.id]);
 
@@ -181,7 +182,7 @@ export default function BookLibrary() {
     <div className="library-page-head"><div><span className="section-kicker"><span /> HİKÂYE & KİTAP ALANI</span><h1>Okuma molası, çalışma ritmini desteklesin.</h1><p>{PUBLIC_STORY_CATALOG.length} ücretsiz hikâye ve {BOOK_CATALOG.filter((book) => book.kind === "book").length} yeni ücretsiz kitap eklendi. Katalogda {catalog.length} eser var; {verifiedPublicBookCount} tanesi doğrulanmış Project Gutenberg eser sayfasına bağlanır.</p></div><div className="library-count"><BookOpen size={18} /> {stored.length} çevrimdışı kitap</div></div>
     <div className="library-notice">100 hikâye ve 10 yeni kitap Project Gutenberg’de ücretsizdir; kaynak sayfalarında ABD’de kamu malı eser olarak işaretlenmiştir. Yalnızca orijinal İngilizce eser sayfalarına bağlantı verilir; metin veya çeviri kopyalanmaz. Başka ülkelerdeki telif koşullarını kontrol et.</div>
     <label className="library-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Hikâye, kitap veya yazar ara" /></label>
-    <div className="library-grid">{results.map((book) => <article className="library-book-card" key={book.id}><div className="library-book-icon"><BookOpen size={20} /></div><div className="library-book-copy"><span className="library-rights">{book.kind === "story" ? "HİKÂYE · " : "KİTAP · "}{book.rights === "public-domain-us-verified" ? "PROJECT GUTENBERG · ABD’DE KAMU MALI" : book.rights === "public-domain-candidate" ? "ESER KAMU MALI OLABİLİR · ÇEVİRİYİ KONTROL ET" : "METİN LİSANSI KONTROLÜ GEREKİYOR"}</span><h2>{book.title}</h2><p>{book.author}{book.language === "en" ? " · İngilizce orijinal" : ""}</p>{book.sourceUrl && <a className="library-card-source" href={book.sourceUrl} target="_blank" rel="noreferrer noopener">Resmî eser sayfasında oku <ExternalLink size={12} /></a>}</div>{savedIds.has(book.id) ? <button type="button" className="library-open" onClick={() => void openSaved(book)}><BookOpen size={15} /> Oku</button> : <button type="button" className="library-open" onClick={() => void openBook(book)}><BookOpen size={15} /> {book.kind === "story" ? "Oku" : "Metin ekle"}</button>}</article>)}</div>
+    <div className="library-grid">{results.map((book) => <article className="library-book-card" key={book.id}><div className="library-book-icon"><BookOpen size={20} /></div><div className="library-book-copy"><span className="library-rights">{book.kind === "story" ? "HİKÂYE · " : "KİTAP · "}{book.rights === "public-domain-us-verified" ? "ÜCRETSİZ · OKUMAYA HAZIR" : book.rights === "public-domain-candidate" ? "ESER KAMU MALI OLABİLİR · KONTROL GEREKİR" : "METİN LİSANSI KONTROLÜ GEREKİYOR"}</span><h2>{book.title}</h2><p>{book.author}{book.language === "en" ? " · İngilizce orijinal" : ""}</p>{book.sourceUrl && <a className="library-card-source" href={book.sourceUrl} target="_blank" rel="noreferrer noopener">Resmî eser sayfasında oku <ExternalLink size={12} /></a>}</div>{savedIds.has(book.id) || book.rights === "public-domain-us-verified" ? <button type="button" className="library-open" onClick={() => savedIds.has(book.id) ? void openSaved(book) : void openBook(book)}><BookOpen size={15} /> Oku</button> : <button type="button" className="library-open" onClick={() => void openBook(book)}><BookOpen size={15} /> Metin aktar</button>}</article>)}</div>
     {results.length === 0 && <div className="library-empty">Bu aramayla eşleşen kitap bulunamadı.</div>}
   </section>;
 }

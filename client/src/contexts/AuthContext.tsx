@@ -30,6 +30,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           setUser(nextUser);
           setLoading(false);
+        }, (error) => {
+          // Firebase ağ erişimi yoksa uygulama sonsuza kadar giriş ekranında beklemesin.
+          console.warn("[Firebase Auth] bağlantı kurulamadı; çevrimdışı öğrenci modu açıldı.", error);
+          setUser(null);
+          setOfflineGuest(true);
+          try { safeSetLocalStorage("neh-offline-guest", "true"); } catch { /* Storage may be unavailable. */ }
+          setLoading(false);
         });
       });
     return () => {
