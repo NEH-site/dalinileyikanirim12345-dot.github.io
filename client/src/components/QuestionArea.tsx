@@ -7,7 +7,7 @@ import { canRequestOnlineQuestions, fetchOnlineQuestion } from "../lib/onlineQue
 import { explainLocalQuestion, generateLocalQuestion, getLocalAiState, getLocalModelLabel, localAiSupported, subscribeLocalAi } from "../lib/localAi";
 import ModelPicker from "./ModelPicker";
 
-type Props = { offlineMode: boolean; onQuestionAnswered?: (question: Question, correct: boolean) => void };
+type Props = { offlineMode: boolean; initialSubject?: string; onQuestionAnswered?: (question: Question, correct: boolean) => void };
 type QuestionSource = "online" | "local" | "bank";
 type Feedback = { correct: boolean; title: string; shortText?: string; longText?: string };
 
@@ -71,8 +71,8 @@ function generatedAsQuestion(value: Awaited<ReturnType<typeof generateLocalQuest
   };
 }
 
-export default function QuestionArea({ offlineMode, onQuestionAnswered }: Props) {
-  const [subject, setSubject] = useState("Tümü");
+export default function QuestionArea({ offlineMode, initialSubject = "Tümü", onQuestionAnswered }: Props) {
+  const [subject, setSubject] = useState(() => subjects.includes(initialSubject) ? initialSubject : "Tümü");
   const [topic, setTopic] = useState("Tümü");
   const [difficulty, setDifficulty] = useState<(typeof difficultyOptions)[number]>("Tümü");
   const [question, setQuestion] = useState<Question | null>(null);
@@ -98,6 +98,15 @@ export default function QuestionArea({ offlineMode, onQuestionAnswered }: Props)
   const cannotAdvance = loading || explaining;
 
   useEffect(() => subscribeLocalAi(setAiState), []);
+
+  useEffect(() => {
+    const nextSubject = subjects.includes(initialSubject) ? initialSubject : "Tümü";
+    setSubject(nextSubject);
+    setTopic("Tümü");
+    setQuestion(null);
+    setFeedback(null);
+    setSelected(null);
+  }, [initialSubject]);
 
   useEffect(() => () => {
     // Geç gelen bir AI yanıtı, bileşen kapandıktan veya yeni soruya geçildikten sonra
@@ -282,7 +291,7 @@ export default function QuestionArea({ offlineMode, onQuestionAnswered }: Props)
       <div className="question-area-head">
         <div className="question-area-mark"><BookOpen size={19} /></div>
         <div className="question-area-heading">
-          <span className="eyebrow">MEGA AKADEMİDEN SONRA / LGS PRATİĞİ</span>
+          <span className="eyebrow">DERSHANE / LGS PRATİĞİ</span>
           <h2 id="question-area-title">Soru alanı</h2>
           <p>Şu an 8. sınıf LGS konuları destekleniyor. 7. sınıf: sonraki sürüm. Filtreleri belirle, soruyu yalnızca istediğinde yükle.</p>
         </div>

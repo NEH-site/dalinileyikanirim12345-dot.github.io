@@ -77,19 +77,18 @@ service cloud.firestore {
           data.updatedAt is string && data.updatedAt.size() >= 20 && data.updatedAt.size() <= 40;
       }
 
-      allow read: if signedIn();
+      allow read: if signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
 
       allow create: if signedIn() && request.auth.uid == userId && validProfile(request.resource.data) &&
         (request.resource.data.points == 0 || request.resource.data.points == 3 || request.resource.data.points == 5 ||
          request.resource.data.points == 10 || request.resource.data.points == 15);
 
       allow update: if signedIn() && request.auth.uid == userId && validProfile(request.resource.data) &&
-        request.resource.data.points == resource.data.points ||
-        (signedIn() && request.auth.uid == userId && validProfile(request.resource.data) &&
-         (request.resource.data.points == resource.data.points + 3 ||
-          request.resource.data.points == resource.data.points + 5 ||
-          request.resource.data.points == resource.data.points + 10 ||
-          request.resource.data.points == resource.data.points + 15));
+        (request.resource.data.points == resource.data.points ||
+         request.resource.data.points == resource.data.points + 3 ||
+         request.resource.data.points == resource.data.points + 5 ||
+         request.resource.data.points == resource.data.points + 10 ||
+         request.resource.data.points == resource.data.points + 15);
 
       allow delete: if false;
     }

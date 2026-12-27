@@ -223,6 +223,7 @@ export default function CommunityPromotion() {
             <Trophy size={20} aria-hidden="true" />
           </div>
           <h3>Öğrenciler ve puanları</h3>
+          {!leaderboardUser && <p className="community-board-status community-board-login-note">Liderlik tablosuna katılmak için Firebase hesabınla giriş yapmalısın. Çevrimdışı misafir puanları yalnızca bu cihazda tutulur.</p>}
           {leaderboardLoading && <p className="community-board-status">Hesaplar yükleniyor…</p>}
           {!leaderboardLoading && leaderboardError && <p className="community-board-status community-board-error">{leaderboardError}</p>}
           {!leaderboardLoading && !leaderboardError && entries.length === 0 && <p className="community-board-status">Giriş yapılmış hesabı olan ve son 30 günde etkinleşen öğrenciler burada görünür.</p>}

@@ -1329,3 +1329,45 @@ button, .nav-item, .mode-tab, .tools-tabs button, .library-open, .book-page-nav 
   .tools-header h2, .mega-header h2 { font-size: 18px; }
   .book-page-nav button { min-width: 0; padding-left: 8px; padding-right: 8px; font-size: 10px; }
 }
+
+
+/* Ayrı Firebase liderlik odası */
+.community-overlay { position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; overflow: auto; padding: 18px; background: rgba(2,7,10,.82); backdrop-filter: blur(10px); }
+.community-panel { position: relative; width: min(1120px, 100%); max-height: 94dvh; overflow: auto; padding: 12px; border: 1px solid rgba(99,230,226,.3); border-radius: 20px; background: #071016; box-shadow: 0 30px 100px rgba(0,0,0,.6); }
+.community-panel .community-promo { margin: 0; }
+.community-panel-close { position: absolute; top: 22px; right: 22px; z-index: 2; display: grid; place-items: center; width: 38px; height: 38px; color: var(--text); border: 1px solid var(--line); border-radius: 10px; background: rgba(7,16,22,.8); }
+.community-board-login-note { color: var(--amber); }
+
+/* Deneme merkezinde gerçek pratik soru + optik giriş */
+.exam-practice-card { margin: 15px 0; padding: 15px; border: 1px solid rgba(99,230,226,.2); border-radius: 12px; background: rgba(99,230,226,.045); }
+.exam-practice-meta, .exam-optical-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--text-muted); font: 10px var(--font-mono); }
+.exam-practice-meta b { color: var(--cyan); }
+.exam-practice-card h4 { margin: 12px 0; color: var(--text); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.exam-practice-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.exam-practice-options button { display: flex; align-items: flex-start; gap: 8px; min-width: 0; min-height: 44px; padding: 10px; color: var(--text-soft); border: 1px solid var(--line); border-radius: 8px; background: rgba(7,16,22,.7); text-align: left; line-height: 1.45; }
+.exam-practice-options button.selected { color: var(--text); border-color: var(--cyan); background: rgba(99,230,226,.1); }
+.exam-practice-options b { flex: 0 0 22px; color: var(--cyan); }
+.exam-practice-options span { overflow-wrap: anywhere; }
+.exam-practice-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.primary-action, .secondary-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 9px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; }
+.primary-action { color: #071016; background: var(--lime); }
+.secondary-action { color: var(--cyan); border: 1px solid rgba(99,230,226,.25); background: rgba(99,230,226,.07); }
+.primary-action:disabled { opacity: .45; cursor: not-allowed; }
+.exam-practice-correct, .exam-practice-wrong { margin: 12px 0 0; padding: 10px; border-radius: 8px; font-size: 11px; line-height: 1.55; }
+.exam-practice-correct { color: #d9f8c0; background: rgba(182,239,114,.08); }
+.exam-practice-wrong { color: #ffd6cc; background: rgba(255,113,128,.08); }
+.exam-optical-heading { margin: 14px 0 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(177,220,230,.04); }
+.exam-optical-heading strong { color: var(--text); font: 700 12px var(--font-sans); }
+.exam-optical-heading span { flex: 1; color: var(--text-muted); font: 10px var(--font-sans); }
+.exam-optical-heading div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; color: var(--cyan); font: 9px var(--font-mono); }
+
+@media (max-width: 650px) {
+  .community-overlay { align-items: start; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
+  .community-panel { max-height: calc(100dvh - 16px); padding: 8px; border-radius: 16px; }
+  .community-panel-close { top: 16px; right: 16px; }
+  .community-panel .community-promo-header { padding-right: 42px; }
+  .exam-practice-options { grid-template-columns: 1fr; }
+  .exam-optical-heading { align-items: flex-start; flex-wrap: wrap; }
+  .exam-optical-heading span { flex-basis: 100%; }
+  .exam-optical-heading div { width: 100%; grid-template-columns: repeat(3, 1fr); }
+}

@@ -302,6 +302,8 @@ export default function Home() {
   const [studyToolsTab, setStudyToolsTab] = useState<"pomodoro" | "calculator" | "tasks" | "exam" | "lab">("pomodoro");
   const [studyMapTab, setStudyMapTab] = useState<"board" | "map" | "history">("board");
   const [showMapPanel, setShowMapPanel] = useState(false);
+  const [questionAreaSubject, setQuestionAreaSubject] = useState("Tümü");
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
   const recognitionRef = useRef<any>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const questionRequestRef = useRef(0);
@@ -643,13 +645,14 @@ export default function Home() {
             { label: "Soru alanı", icon: ListChecks },
             { label: "İngilizce", icon: ListChecks },
             { label: "Din Kültürü", icon: ListChecks },
+            { label: "Liderlik tablosu", icon: Trophy },
             { label: "Beyaz tahta", icon: PenLine },
             { label: "Haritalar", icon: Map },
             { label: "Tarih haritaları", icon: Map },
             { label: "Oyun Alanı", icon: Gamepad2 },
             { label: "Hikaye & Kitaplar", icon: BookOpen },
           ].map(({ label, icon: Icon }) => (
-            <button key={label} className={`nav-item ${activeNav === label ? "active" : ""}`} onClick={() => { if (label === "Hedefim" || label === "Deneme analizleri") setStudentPanel(label); if (label === "Dershane") setShowMega(true); if (label === "Deneme merkezi") setStudyToolsTab("exam"); if (label === "Fen laboratuvarı") setStudyToolsTab("lab"); if (label === "Beyaz tahta") { setStudyMapTab("board"); setShowMapPanel(true); } if (label === "Haritalar") { setStudyMapTab("map"); setShowMapPanel(true); } if (label === "Tarih haritaları") { setStudyMapTab("history"); setShowMapPanel(true); } if (label === "İngilizce" || label === "Din Kültürü") { setSubjectFilter(label); document.getElementById("question-area")?.scrollIntoView({ behavior: "smooth", block: "start" }); } if (label === "Soru alanı") document.getElementById("question-area")?.scrollIntoView({ behavior: "smooth", block: "start" }); setActiveNav(label); setIsSidebarOpen(false); }}>
+            <button key={label} className={`nav-item ${activeNav === label ? "active" : ""}`} onClick={() => { if (label === "Hedefim" || label === "Deneme analizleri") setStudentPanel(label); if (label === "Dershane") setShowMega(true); if (label === "Deneme merkezi") setStudyToolsTab("exam"); if (label === "Fen laboratuvarı") setStudyToolsTab("lab"); if (label === "Beyaz tahta") { setStudyMapTab("board"); setShowMapPanel(true); } if (label === "Haritalar") { setStudyMapTab("map"); setShowMapPanel(true); } if (label === "Tarih haritaları") { setStudyMapTab("history"); setShowMapPanel(true); } if (label === "Liderlik tablosu") setShowLeaderboard(true); if (label === "İngilizce" || label === "Din Kültürü") { setSubjectFilter(label); setQuestionAreaSubject(label); document.getElementById("question-area")?.scrollIntoView({ behavior: "smooth", block: "start" }); } if (label === "Soru alanı") { setQuestionAreaSubject("Tümü"); document.getElementById("question-area")?.scrollIntoView({ behavior: "smooth", block: "start" }); } setActiveNav(label); setIsSidebarOpen(false); }}>
               <Icon size={17} /><span>{label}</span>{activeNav === label && <ChevronRight size={14} className="nav-arrow" />}
             </button>
           ))}
@@ -767,7 +770,7 @@ export default function Home() {
             <div className="academy-launch-copy"><span className="eyebrow">DERSHANE / DERS AKIŞI</span><h2 id="academy-launch-title">Konuyu öğren, örneği incele, mini testle pekiştir.</h2><p>Ders ve ünite seç; konu özeti ile başla, çözülmüş örneği gör ve hazır olduğunda mini testi kendin kontrol et.</p><div className="academy-steps"><span>01 · Konu özeti</span><span>02 · Örnek çözüm</span><span>03 · Mini test</span></div></div>
             <button type="button" className="academy-open-button" onClick={() => { setShowMega(true); setActiveNav("Dershane"); }}><Sparkles size={15} /> Akademiyi aç <ArrowUpRight size={15} /></button>
           </section>
-          <Suspense fallback={<div className="question-area-loading" role="status">Soru alanı açılıyor…</div>}><QuestionArea offlineMode={offlineMode} onQuestionAnswered={recordQuestionAnswer} /></Suspense>
+          <Suspense fallback={<div className="question-area-loading" role="status">Soru alanı açılıyor…</div>}><QuestionArea offlineMode={offlineMode} initialSubject={questionAreaSubject} onQuestionAnswered={recordQuestionAnswer} /></Suspense>
 
               <div className="quick-section"><div className="quick-section-head"><div><div className="section-kicker"><span /> HIZLI GÖREVLER</div><h2>Bir sonraki adımı seç</h2></div><span className="quick-caption">tek tıkla hazır komut</span></div><div className="quick-grid">{quickActions.map(({ label, prompt, icon: Icon }) => <button key={label} className="quick-card" onClick={() => handleQuickAction(prompt)}><div className="quick-icon"><Icon size={17} /></div><span>{label}</span><ArrowUpRight size={15} /></button>)}</div></div>
         </section>
@@ -793,6 +796,7 @@ export default function Home() {
         {studentPanel && <StudentPanels page={studentPanel} onClose={() => { setStudentPanel(null); setActiveNav("Ana menü"); }} />}
         {showMega && <MegaLearningHub onClose={() => { setShowMega(false); setActiveNav("Ana menü"); }} />}
         {showMapPanel && <StudyMapPanel initialTab={studyMapTab} onClose={() => { setShowMapPanel(false); setActiveNav("Ana menü"); }} />}
+        {showLeaderboard && <div className="community-overlay" role="dialog" aria-modal="true" aria-label="Firebase liderlik tablosu"><section className="community-panel"><button type="button" className="community-panel-close" onClick={() => { setShowLeaderboard(false); setActiveNav("Ana menü"); }} aria-label="Liderlik tablosunu kapat"><X size={18} /></button><CommunityPromotion /></section></div>}
         {showErrorResearch && <ErrorResearchPanel onClose={() => { setShowErrorResearch(false); setActiveNav("Ana menü"); }} />}
         {showFinal20 && <Final20Panel onClose={() => { setShowFinal20(false); setActiveNav("Ana menü"); }} onPrompt={(prompt) => { setShowFinal20(false); setActiveNav("Ana menü"); handleQuickAction(prompt); }} />}
         {showPageAI && <PageAI page={activeNav} onClose={() => setShowPageAI(false)} />}
