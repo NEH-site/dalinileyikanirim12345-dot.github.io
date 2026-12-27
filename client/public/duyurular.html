@@ -82,14 +82,14 @@ input,textarea,select{font-size:max(16px,1em);-webkit-user-select:text;user-sele
 <body>
 <main>
   <header class="top">
-    <div><h1>Duyurular</h1><p class="sub">Ana sitedeki hesabınla giriş yap; duyurular ve etkileşimler Firestore üzerinden öğrencilerle ortak paylaşılır.</p></div>
+    <div><h1>Duyurular</h1><p class="sub">Duyuruları giriş yapmadan okuyabilirsin; paylaşmak, yorum yapmak ve tepki vermek için ana sitede giriş yap.</p></div>
     <div><a class="back" href="./">Ana siteye dön</a><button class="link" id="fm" aria-label="Yazıyı küçült">A−</button><button class="link" id="fp" aria-label="Yazıyı büyüt">A+</button><button class="link" id="theme" aria-label="Açık ve koyu tema arasında geçiş yap">Tema</button></div>
   </header>
 
   <section class="panel" id="compose" aria-labelledby="h-new">
     <div class="me" id="meRow" hidden><span id="who"></span><button class="link" id="out" hidden>Çıkış yap</button></div>
     <h2 id="h-new" style="margin-top:8px">Yeni duyuru</h2>
-    <p class="note" id="need" style="margin-bottom:10px">Ortak duyuruları görmek veya paylaşmak için <a class="back" href="./">ana sitede giriş yap</a>. Giriş yaptıktan sonra bu alan kendiliğinden eşitlenir.</p>
+    <p class="note" id="need" style="margin-bottom:10px">Duyurular herkese açıktır. Paylaşmak, yorum yapmak ve tepki vermek için <a class="back" href="./">ana sitede giriş yap</a>.</p>
     <fieldset id="cf" style="border:0;margin:0;padding:0;min-width:0">
     <div class="row" style="margin-top:0">
       <div class="grow"><label for="nm">Duyuruda görünecek ad (değiştirebilirsin)</label><input id="nm" maxlength="30" autocomplete="nickname" placeholder="Örn. Eren"></div>
@@ -669,11 +669,11 @@ function linkify(el,t){t.split(/(https?:\/\/[^\s<]+|#[\p{L}\p{N}_]+)/gu).forEach
   else{const a=E('a',null,s);a.href=s;a.target='_blank';a.rel='noopener noreferrer nofollow';el.append(a);}}else el.append(s);});}
 const name=()=>($('nm').value.trim()||'Örnek Öğrenci').slice(0,30);
 
-/* Ortak pano abonelikleri yalnız geçerli Firebase oturumunda açılır. */
+/* Duyurular herkese açık; yazma ve etkileşimler geçerli oturum ister. */
 function stopFeedListeners(){feedUnsubscribers.forEach(unsubscribe=>unsubscribe());feedUnsubscribers=[];unA=null;docs=[];RXS=[];VTS=[];CMS=[];}
 function startFeedListeners(){
-  if(!user)return;
   listen();
+  if(!user)return;
   feedUnsubscribers.push(onSnapshot(query(collection(db,'reactions'),limit(2000)),s=>{RXS=s.docs.map(d=>d.data());draw();},()=>{}));
   feedUnsubscribers.push(onSnapshot(query(collection(db,'votes'),limit(2000)),s=>{VTS=s.docs.map(d=>d.data());draw();},()=>{}));
   feedUnsubscribers.push(onSnapshot(query(collection(db,'comments'),orderBy('createdAt'),limit(1000)),s=>{CMS=s.docs.map(d=>({...d.data(),_id:d.id}));draw();},()=>{}));
@@ -690,11 +690,12 @@ onIdTokenChanged(auth,async u=>{
     $('msg').textContent='';startFeedListeners();
   }else{
     $('nm').value=(ls.get('duyuru-ad','Öğrenci')||'Öğrenci').slice(0,30);
-    $('who').textContent='Giriş yapılmadı · ortak pano için giriş gerekli';
+    $('who').textContent='Giriş yapılmadı · yalnızca okuma modu';
+    startFeedListeners();
   }
   draw();
 },e=>{
-  ++authGeneration;stopFeedListeners();user=null;isAdmin=false;$('meRow').hidden=true;$('out').hidden=true;$('need').hidden=false;
+  ++authGeneration;stopFeedListeners();user=null;isAdmin=false;$('meRow').hidden=true;$('out').hidden=true;$('need').hidden=false;startFeedListeners();
   $('msg').textContent='Ana site Firebase oturumu okunamadı. Ana sayfada yeniden giriş yapıp bu alanı yenile. ('+(e.code||'auth/error')+')';draw();
 });
 
@@ -858,7 +859,6 @@ let tm=0;function draw(){clearTimeout(tm);tm=setTimeout(render,40);}
 const typing=()=>{const f=document.activeElement;return f&&$('list').contains(f)&&f.matches('textarea,input');};
 $('list').addEventListener('focusout',()=>setTimeout(draw,200));
 function render(){
-  if(!user){$('list').innerHTML='<p class="empty">Ortak duyuru panosunu görmek için <a class="back" href="./">ana sitede giriş yap</a>.</p>';$('more').hidden=true;return;}
   if(typing())return;
   const agg={rx:{},vt:{},cm:{}};
   RXS.forEach(r=>{const o=agg.rx[r.postId]||(agg.rx[r.postId]={c:{},my:''});o.c[r.emoji]=(o.c[r.emoji]||0)+1;if(user&&r.uid===user.uid)o.my=r.emoji;});
@@ -877,7 +877,6 @@ function render(){
 
 /* dinleyiciler */
 function listen(){
-  if(!user)return;
   if(unA){unA();feedUnsubscribers=feedUnsubscribers.filter(unsubscribe=>unsubscribe!==unA);}
   unA=onSnapshot(query(collection(db,'announcements'),orderBy('createdAt','desc'),limit(N)),s=>{docs=s.docs;draw();},e=>{$('list').innerHTML='<p class="empty">Duyurular yüklenemedi. Firestore kuralları ve veritabanı ayarını kontrol et. ['+e.code+']</p>';});
   feedUnsubscribers.push(unA);

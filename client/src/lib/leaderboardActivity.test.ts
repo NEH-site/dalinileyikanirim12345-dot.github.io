@@ -3,10 +3,11 @@ import { isLeaderboardAccountActive, isRegisteredLeaderboardUser, LEADERBOARD_AC
 
 describe("leaderboard account eligibility", () => {
   it("accepts signed-in account UIDs and rejects guest/anonymous identities", () => {
-    expect(isRegisteredLeaderboardUser({ uid: "abc123", isAnonymous: false })).toBe(true);
+    expect(isRegisteredLeaderboardUser({ uid: "abc123", isAnonymous: false, email: "ogrenci@example.com" })).toBe(true);
     expect(isRegisteredLeaderboardUser({ uid: "guest123", isAnonymous: true })).toBe(false);
     expect(isRegisteredLeaderboardUser(null)).toBe(false);
-    expect(isRegisteredLeaderboardUser({ uid: "  ", isAnonymous: false })).toBe(false);
+    expect(isRegisteredLeaderboardUser({ uid: "  ", isAnonymous: false, email: "ogrenci@example.com" })).toBe(false);
+    expect(isRegisteredLeaderboardUser({ uid: "legacy", isAnonymous: false })).toBe(false);
   });
 
   it("shows only profiles updated within the rolling 30-day window", () => {

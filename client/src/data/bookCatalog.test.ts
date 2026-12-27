@@ -2,14 +2,23 @@ import { describe, expect, it } from "vitest";
 import { BOOK_CATALOG } from "./bookCatalog";
 
 describe("verified public book links", () => {
-  it("adds only the three source-verified Project Gutenberg originals", () => {
+  it("keeps source-verified Project Gutenberg originals in the public catalog", () => {
     const verified = BOOK_CATALOG.filter((book) => book.rights === "public-domain-us-verified");
     expect(verified.map((book) => book.id)).toEqual([
+      "define-adasi",
+      "80-gunde",
+      "denizler-altinda",
+      "dunyanin-merkezi",
+      "esrarli-ada",
+      "robinson-crusoe",
+      "tom-sawyer",
+      "alice",
+      "oz-buyucusu",
+      "pinokyo",
       "anne-of-green-gables",
       "a-little-princess",
       "wind-in-the-willows",
     ]);
-    expect(verified.every((book) => book.language === "en")).toBe(true);
     expect(verified.every((book) => /^https:\/\/www\.gutenberg\.org\/ebooks\/\d+$/.test(book.sourceUrl ?? ""))).toBe(true);
   });
 

@@ -55,13 +55,14 @@ export async function ensureLeaderboardProfile(user: User) {
   await runTransaction(db, async (transaction) => {
     const snapshot = await transaction.get(ref);
     if (snapshot.exists()) {
-      transaction.update(ref, { uid: user.uid, displayName, updatedAt });
+      transaction.update(ref, { uid: user.uid, displayName, accountType: "registered", updatedAt });
       return;
     }
     transaction.set(ref, {
       uid: user.uid,
       displayName,
       points: 0,
+      accountType: "registered",
       updatedAt: new Date().toISOString(),
     });
   });
@@ -77,6 +78,7 @@ export async function addLeaderboardPoints(user: User | null, amount: number) {
     transaction.set(ref, {
       uid: user.uid,
       displayName: getLeaderboardDisplayName(user),
+      accountType: "registered",
       points: current + points,
       updatedAt: new Date().toISOString(),
     }, { merge: true });
@@ -87,7 +89,7 @@ export async function addLeaderboardPoints(user: User | null, amount: number) {
 
 function toEntry(id: string, data: Record<string, unknown>, now = Date.now()): LeaderboardEntry | null {
   const uid = typeof data.uid === "string" && data.uid ? data.uid : id;
-  if (uid !== id || !isLeaderboardAccountActive(data.updatedAt, now)) return null;
+  if (uid !== id || data.accountType !== "registered" || !isLeaderboardAccountActive(data.updatedAt, now)) return null;
   return {
     id,
     uid,
