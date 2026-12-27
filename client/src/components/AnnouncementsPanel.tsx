@@ -24,14 +24,14 @@ export default function AnnouncementsPanel({ onClose }: { onClose: () => void })
           <div>
             <span className="announcements-kicker">ÖĞRENCİ HAYATI · TOPLULUK</span>
             <h1 id="announcements-title">Duyurular</h1>
-            <p>Ana sitenin içindeki duyuru panosu. Oturumun ana hesabınla paylaşılır.</p>
+            <p>Ana hesapla oturum açıp öğrencilerle ortak duyuru panosunu kullan.</p>
           </div>
         </div>
         <button className="announcements-back" type="button" onClick={onClose}>
           <ArrowLeft size={15} /> Ana menüye dön
         </button>
       </header>
-      <div className="announcements-session-note"><ShieldCheck size={15} /><span>Giriş bilgilerin ana site hesabından alınır. Duyuru ve etkileşim verileri şu an bu cihazda saklanır.</span></div>
+      <div className="announcements-session-note"><ShieldCheck size={15} /><span>Oturum ana site Firebase hesabınla paylaşılır; duyuru, yorum ve etkileşimler Firestore üzerinden ortak eşitlenir.</span></div>
       <iframe
         ref={frameRef}
         className="announcements-frame"

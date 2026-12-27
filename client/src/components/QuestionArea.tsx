@@ -14,7 +14,16 @@ type Feedback = { correct: boolean; title: string; shortText?: string; longText?
 const subjects = ["Tümü", ...Array.from(new Set(questionBank.map((question) => question.subject)))];
 const difficultyOptions = ["Tümü", "Kolay", "Orta", "Zor"] as const;
 const QUESTION_HISTORY_KEY = "neh-question-history-v07";
-const QUESTION_GENERATION_TIMEOUT_MS = 20_000;
+const ONLINE_QUESTION_TIMEOUT_MS = 4_000;
+const QUESTION_GENERATION_TIMEOUT_MS = 6_000;
+
+function withTimeout<T>(task: Promise<T>, timeoutMs: number, message: string) {
+  let timeoutId = 0;
+  return Promise.race([
+    task,
+    new Promise<never>((_, reject) => { timeoutId = window.setTimeout(() => reject(new Error(message)), timeoutMs); }),
+  ]).finally(() => window.clearTimeout(timeoutId));
+}
 
 function readQuestionHistory() {
   try {
@@ -109,10 +118,11 @@ export default function QuestionArea({ offlineMode, onQuestionAnswered }: Props)
 
     if (!offlineMode && typeof navigator !== "undefined" && navigator.onLine && canRequestRemote) {
       try {
-        const remote = await Promise.race([
+        const remote = await withTimeout(
           fetchOnlineQuestion(filters, recentQuestions.current.at(-1)),
-          new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("Canlı soru servisi zaman aşımına uğradı.")), 8_000)),
-        ]);
+          ONLINE_QUESTION_TIMEOUT_MS,
+          "Canlı soru servisi kısa sürede yanıt vermedi.",
+        );
         remember(remote);
         setQuestion(remote);
         setSource("online");
@@ -143,15 +153,26 @@ export default function QuestionArea({ offlineMode, onQuestionAnswered }: Props)
       return;
     }
 
+    if (!offlineMode && aiState.status !== "ready") {
+      const bankQuestion = getOfflineQuestion(subject, topic, difficulty, lastQuestionId.current, recentQuestionIds.current);
+      remember(bankQuestion);
+      setQuestion(bankQuestion);
+      setSource("bank");
+      setError("Cihaz AI hazır değil; bekletmeden hazır soru bankasından farklı bir soru getirildi.");
+      setLoading(false);
+      return;
+    }
+
     if (!offlineMode) {
       try {
         const questionSubject = subject === "Tümü" ? "8. sınıf LGS derslerinden bir ders" : subject;
         const questionTopic = topic === "Tümü" ? "müfredata uygun, yeni bir ünite" : topic;
         const questionDifficulty = difficulty === "Tümü" ? "Orta" : difficulty;
-        const local = generatedAsQuestion(await Promise.race([
+        const local = generatedAsQuestion(await withTimeout(
           generateLocalQuestion(questionSubject, questionTopic, questionDifficulty, recentQuestions.current),
-          new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("Cihaz AI soru üretimi zaman aşımına uğradı.")), QUESTION_GENERATION_TIMEOUT_MS)),
-        ]));
+          QUESTION_GENERATION_TIMEOUT_MS,
+          "Cihaz AI soru üretimi kısa sürede tamamlanmadı.",
+        ));
         if (recentQuestions.current.includes(questionFingerprint(local.question))) throw new Error("AI aynı soruya benzer bir içerik üretti; soru bankasından farklı bir soru seçildi.");
         remember(local);
         setQuestion(local);
@@ -256,7 +277,7 @@ export default function QuestionArea({ offlineMode, onQuestionAnswered }: Props)
       </div>
       <p className="question-filter-note">Filtre değişiklikleri mevcut soruyu değiştirmez; seçtiğin filtreler “Yeni soru”ya bastığında uygulanır.</p>
 
-      {!canRequestRemote && !offlineMode && <div className="question-service-note">Yeni soru önce Yapay Öğretmen 0.5 ile denenir; model kullanılamazsa hazır soru bankası kullanılır. Webde model ilk kullanımda yaklaşık 343 MB indirilir; aktarım kesilirse tamamlanan parçalar korunur.</div>}
+      {!canRequestRemote && !offlineMode && <div className="question-service-note">Canlı soru servisi bu sitede yapılandırılmadı. Cihaz AI hazır değilse soru bekletmeden çevrimdışı havuzdan getirilir.</div>}
       {offlineMode && <div className="question-service-note">Çevrimdışı mod açık: sorular internet servisine gitmeden cihazdaki soru bankasından seçilir.</div>}
       {error && <div className="question-warning" role="status">{error}</div>}
 

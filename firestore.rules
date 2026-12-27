@@ -2,41 +2,184 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    function hasField(data, field) {
+      return field in data.keys();
+    }
+
+    function validCategory(category) {
+      return category in ['Genel', 'Matematik', 'Türkçe', 'Fen', 'Sosyal', 'İngilizce', 'Etkinlik', 'Soru-Cevap'];
+    }
+
+    function validPoll(options) {
+      return options is list && (
+        options.size() == 0 || (
+          options.size() >= 2 && options.size() <= 4 &&
+          options[0] is string && options[0].size() > 0 && options[0].size() <= 40 &&
+          options[1] is string && options[1].size() > 0 && options[1].size() <= 40 &&
+          (options.size() < 3 || (options[2] is string && options[2].size() > 0 && options[2].size() <= 40)) &&
+          (options.size() < 4 || (options[3] is string && options[3].size() > 0 && options[3].size() <= 40))
+        )
+      );
+    }
+
+    function validFile(file) {
+      return file is map &&
+        file.keys().hasOnly(['name', 'type', 'data']) &&
+        file.keys().hasAll(['name', 'type', 'data']) &&
+        file.name is string && file.name.size() > 0 && file.name.size() <= 80 &&
+        file.type is string && file.type.size() <= 100 &&
+        (file.type.matches('^video/.*') || file.type.matches('^audio/.*') || file.type == 'application/pdf' || file.type == 'text/plain') &&
+        file.data is string && file.data.size() <= 950000 && file.data.matches('^data:.*');
+    }
+
+    function validQuiz(quiz) {
+      return quiz is map &&
+        quiz.keys().hasOnly(['q', 'o', 'c']) && quiz.keys().hasAll(['q', 'o', 'c']) &&
+        quiz.q is string && quiz.q.size() > 0 && quiz.q.size() <= 200 &&
+        quiz.o is list && quiz.o.size() >= 2 && quiz.o.size() <= 4 &&
+        quiz.o[0] is string && quiz.o[0].size() > 0 && quiz.o[0].size() <= 60 &&
+        quiz.o[1] is string && quiz.o[1].size() > 0 && quiz.o[1].size() <= 60 &&
+        (quiz.o.size() < 3 || (quiz.o[2] is string && quiz.o[2].size() > 0 && quiz.o[2].size() <= 60)) &&
+        (quiz.o.size() < 4 || (quiz.o[3] is string && quiz.o[3].size() > 0 && quiz.o[3].size() <= 60)) &&
+        quiz.c is int && quiz.c >= 0 && quiz.c < quiz.o.size();
+    }
+
+    function announcementExists(postId) {
+      return exists(/databases/$(database)/documents/announcements/$(postId));
+    }
+
+    function validVote(postId, option) {
+      return postId is string && announcementExists(postId) &&
+        get(/databases/$(database)/documents/announcements/$(postId)).data.poll is list &&
+        get(/databases/$(database)/documents/announcements/$(postId)).data.poll.size() >= 2 &&
+        option is int && option >= 0 &&
+        option < get(/databases/$(database)/documents/announcements/$(postId)).data.poll.size();
+    }
+
     match /students/{uid} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == uid;
+      allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
     match /leaderboard/{userId} {
-      allow read: if request.auth != null;
+      function validProfile(data) {
+        return data.keys().hasOnly(['uid', 'displayName', 'points', 'updatedAt']) &&
+          data.keys().hasAll(['uid', 'displayName', 'points', 'updatedAt']) &&
+          data.uid == userId && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 80 &&
+          data.points is int && data.points >= 0 &&
+          data.updatedAt is string && data.updatedAt.size() >= 20 && data.updatedAt.size() <= 40;
+      }
 
-      allow create: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'points', 'updatedAt'])
-        && request.resource.data.uid == userId
-        && request.resource.data.displayName is string
-        && (
-          request.resource.data.points == 0
-          || request.resource.data.points == 3
-          || request.resource.data.points == 5
-          || request.resource.data.points == 10
-          || request.resource.data.points == 15
-        );
+      allow read: if signedIn();
 
-      allow update: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'points', 'updatedAt'])
-        && request.resource.data.uid == userId
-        && request.resource.data.displayName is string
-        && (
-          request.resource.data.points == resource.data.points
-          || request.resource.data.points == resource.data.points + 3
-          || request.resource.data.points == resource.data.points + 5
-          || request.resource.data.points == resource.data.points + 10
-          || request.resource.data.points == resource.data.points + 15
-        );
+      allow create: if signedIn() && request.auth.uid == userId && validProfile(request.resource.data) &&
+        (request.resource.data.points == 0 || request.resource.data.points == 3 || request.resource.data.points == 5 ||
+         request.resource.data.points == 10 || request.resource.data.points == 15);
+
+      allow update: if signedIn() && request.auth.uid == userId && validProfile(request.resource.data) &&
+        request.resource.data.points == resource.data.points ||
+        (signedIn() && request.auth.uid == userId && validProfile(request.resource.data) &&
+         (request.resource.data.points == resource.data.points + 3 ||
+          request.resource.data.points == resource.data.points + 5 ||
+          request.resource.data.points == resource.data.points + 10 ||
+          request.resource.data.points == resource.data.points + 15));
 
       allow delete: if false;
+    }
+
+    match /announcements/{announcementId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn() &&
+        request.resource.data.keys().hasOnly(['text', 'image', 'authorId', 'authorName', 'createdAt', 'cat', 'pinned', 'poll', 'eventDate', 'file', 'link', 'quiz', 'disc', 'urgent']) &&
+        request.resource.data.keys().hasAll(['text', 'image', 'authorId', 'authorName', 'createdAt', 'cat', 'pinned', 'poll', 'eventDate']) &&
+        request.resource.data.authorId == request.auth.uid &&
+        request.resource.data.authorName is string && request.resource.data.authorName.size() > 0 && request.resource.data.authorName.size() <= 30 &&
+        request.resource.data.text is string && request.resource.data.text.size() <= 1000 &&
+        request.resource.data.image is string && request.resource.data.image.size() <= 380000 &&
+        request.resource.data.createdAt == request.time &&
+        validCategory(request.resource.data.cat) &&
+        request.resource.data.pinned == false &&
+        validPoll(request.resource.data.poll) &&
+        request.resource.data.eventDate is string &&
+        (request.resource.data.eventDate == '' || request.resource.data.eventDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')) &&
+        (!hasField(request.resource.data, 'file') || validFile(request.resource.data.file)) &&
+        (!hasField(request.resource.data, 'link') || (request.resource.data.link is string && request.resource.data.link.size() <= 2048 && request.resource.data.link.matches('^https://.+'))) &&
+        (!hasField(request.resource.data, 'quiz') || validQuiz(request.resource.data.quiz)) &&
+        (!hasField(request.resource.data, 'disc') || request.resource.data.disc is bool) &&
+        (!hasField(request.resource.data, 'urgent') || request.resource.data.urgent is bool) &&
+        (request.resource.data.text.size() > 0 || request.resource.data.image.size() > 0 || hasField(request.resource.data, 'file') || hasField(request.resource.data, 'link') || hasField(request.resource.data, 'quiz'));
+
+      allow update: if signedIn() && request.auth.uid == resource.data.authorId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt']) &&
+        request.resource.data.text is string && request.resource.data.text.size() <= 1000 &&
+        request.resource.data.editedAt == request.time;
+
+      allow update: if isAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned']) &&
+        request.resource.data.pinned is bool;
+
+      allow delete: if signedIn() && request.auth.uid == resource.data.authorId || isAdmin();
+    }
+
+    match /announcement_reports/{reportId} {
+      allow read: if isAdmin();
+      allow create: if signedIn() &&
+        request.resource.data.keys().hasOnly(['postId', 'reporterId', 'createdAt']) &&
+        request.resource.data.keys().hasAll(['postId', 'reporterId', 'createdAt']) &&
+        request.resource.data.postId is string && announcementExists(request.resource.data.postId) &&
+        request.resource.data.reporterId == request.auth.uid && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /votes/{voteId} {
+      allow read: if signedIn();
+      allow create: if signedIn() &&
+        request.resource.data.keys().hasOnly(['postId', 'uid', 'opt']) &&
+        request.resource.data.keys().hasAll(['postId', 'uid', 'opt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        voteId == request.resource.data.postId + '_' + request.auth.uid &&
+        validVote(request.resource.data.postId, request.resource.data.opt);
+      allow update, delete: if false;
+    }
+
+    match /reactions/{reactionId} {
+      allow read: if signedIn();
+      allow create: if signedIn() &&
+        request.resource.data.keys().hasOnly(['postId', 'uid', 'emoji']) &&
+        request.resource.data.keys().hasAll(['postId', 'uid', 'emoji']) &&
+        request.resource.data.uid == request.auth.uid &&
+        reactionId == request.resource.data.postId + '_' + request.auth.uid &&
+        request.resource.data.postId is string && announcementExists(request.resource.data.postId) &&
+        request.resource.data.emoji in ['👍', '❤️', '😂', '🔥', '👏'];
+      allow update: if signedIn() && resource.data.uid == request.auth.uid &&
+        request.resource.data.keys().hasOnly(['postId', 'uid', 'emoji']) &&
+        request.resource.data.keys().hasAll(['postId', 'uid', 'emoji']) &&
+        request.resource.data.postId == resource.data.postId && request.resource.data.uid == resource.data.uid &&
+        reactionId == request.resource.data.postId + '_' + request.auth.uid &&
+        request.resource.data.emoji in ['👍', '❤️', '😂', '🔥', '👏'];
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /comments/{commentId} {
+      allow read: if signedIn();
+      allow create: if signedIn() &&
+        request.resource.data.keys().hasOnly(['postId', 'text', 'authorId', 'authorName', 'createdAt']) &&
+        request.resource.data.keys().hasAll(['postId', 'text', 'authorId', 'authorName', 'createdAt']) &&
+        request.resource.data.postId is string && announcementExists(request.resource.data.postId) &&
+        request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300 &&
+        request.resource.data.authorId == request.auth.uid &&
+        request.resource.data.authorName is string && request.resource.data.authorName.size() > 0 && request.resource.data.authorName.size() <= 30 &&
+        request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.authorId == request.auth.uid || isAdmin();
     }
   }
 }

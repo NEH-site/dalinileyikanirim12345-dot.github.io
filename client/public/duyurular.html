@@ -82,14 +82,14 @@ input,textarea,select{font-size:max(16px,1em);-webkit-user-select:text;user-sele
 <body>
 <main>
   <header class="top">
-    <div><h1>Duyurular</h1><p class="sub">Hesabın ana sitedeki Firebase oturumundan tanınır. Duyuru ve etkileşim verileri ise şu anda yalnızca bu cihazda saklanır; diğer ziyaretçilerle paylaşılmaz.</p></div>
+    <div><h1>Duyurular</h1><p class="sub">Ana sitedeki hesabınla giriş yap; duyurular ve etkileşimler Firestore üzerinden öğrencilerle ortak paylaşılır.</p></div>
     <div><a class="back" href="./">Ana siteye dön</a><button class="link" id="fm" aria-label="Yazıyı küçült">A−</button><button class="link" id="fp" aria-label="Yazıyı büyüt">A+</button><button class="link" id="theme" aria-label="Açık ve koyu tema arasında geçiş yap">Tema</button></div>
   </header>
 
   <section class="panel" id="compose" aria-labelledby="h-new">
     <div class="me" id="meRow" hidden><span id="who"></span><button class="link" id="out" hidden>Çıkış yap</button></div>
     <h2 id="h-new" style="margin-top:8px">Yeni duyuru</h2>
-    <p class="note" id="need" style="margin-bottom:10px">Misafir olarak paylaşabilirsin; bu cihazda saklanır. Ana sitedeki hesabını kullanmak için <a class="back" href="./">ana sitede giriş yap</a>.</p>
+    <p class="note" id="need" style="margin-bottom:10px">Ortak duyuruları görmek veya paylaşmak için <a class="back" href="./">ana sitede giriş yap</a>. Giriş yaptıktan sonra bu alan kendiliğinden eşitlenir.</p>
     <fieldset id="cf" style="border:0;margin:0;padding:0;min-width:0">
     <div class="row" style="margin-top:0">
       <div class="grow"><label for="nm">Duyuruda görünecek ad (değiştirebilirsin)</label><input id="nm" maxlength="30" autocomplete="nickname" placeholder="Örn. Eren"></div>
@@ -633,34 +633,21 @@ G.tugla=st=>{
 
 <script type="module">
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
+import { getAuth, onIdTokenChanged, getIdTokenResult, signOut } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
+import { getFirestore, collection, addDoc, setDoc, updateDoc, deleteDoc, doc, orderBy, limit, query, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
 const embedded=new URLSearchParams(location.search).get('embed')==='1';
 if(embedded){document.body.classList.add('embedded');if('ResizeObserver'in window){const report=()=>parent.postMessage({type:'neh-announcements-size',height:document.documentElement.scrollHeight},location.origin);new ResizeObserver(report).observe(document.body);addEventListener('load',report,{once:true});}}
 const firebaseConfig={apiKey:'AIzaSyDw8ZEgoMtJluo6-7b0XucwQ6_-_HCLJ7g',authDomain:'hersey-dahil-ba45c.firebaseapp.com',projectId:'hersey-dahil-ba45c',storageBucket:'hersey-dahil-ba45c.firebasestorage.app',messagingSenderId:'479089642654',appId:'1:479089642654:web:4d29ffe5f11b018788ff8f',measurementId:'G-2HFVKTP5YG'};
 const app=getApps().length?getApp():initializeApp(firebaseConfig),auth=getAuth(app);
-const K='duyuru-veri';let DB={},LS_=[];
-try{DB=JSON.parse(localStorage.getItem(K))||{};}catch(_){}
-const commit=n=>{try{localStorage.setItem(K,JSON.stringify(n));}catch(_){throw{code:'dolu'};}DB=n;LS_.forEach(f=>f());};
-const edit=fn=>{const n=JSON.parse(JSON.stringify(DB));fn(n);commit(n);};
-const getFirestore=()=>({}),serverTimestamp=()=>Date.now();
-const collection=(d,c)=>c,doc=(d,c,id)=>({c,id}),orderBy=(f,dir)=>({desc:dir==='desc'}),limit=n=>({n}),query=(c,...a)=>Object.assign({c},...a);
-const addDoc=async(c,x)=>edit(n=>{(n[c]||(n[c]={}))[Date.now().toString(36)+Math.random().toString(36).slice(2,7)]=x;});
-const setDoc=async(r,x)=>edit(n=>{(n[r.c]||(n[r.c]={}))[r.id]=x;});
-const updateDoc=async(r,x)=>edit(n=>Object.assign(n[r.c][r.id],x));
-const deleteDoc=async r=>edit(n=>{delete(n[r.c]||{})[r.id];});
-function onSnapshot(q,f){const g=()=>{let a=Object.entries(DB[q.c]||{}).sort((x,y)=>(x[1].createdAt||0)-(y[1].createdAt||0));if(q.desc)a.reverse();
-  f({docs:a.slice(0,q.n).map(([id,x])=>({id,data:()=>({...x,createdAt:x.createdAt&&{toMillis:()=>x.createdAt}})}))});};LS_.push(g);setTimeout(g);return()=>{LS_=LS_.filter(h=>h!==g);};}
 const db=getFirestore(app);
-const ADMINS=[]; // Yönetici UID'lerini buraya ve Firestore kurallarına yaz
 const CATS=['Genel','Matematik','Türkçe','Fen','Sosyal','İngilizce','Etkinlik','Soru-Cevap'];
 const RX={like:'👍',love:'❤️',haha:'😂',fire:'🔥',clap:'👏'};
 const $=id=>document.getElementById(id);
 const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
 const ls={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch(_){return d;}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}}};
-const guestUser=()=>{let id='';try{id=localStorage.getItem('duyuru-misafir-id')||'';if(!id){id=crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);localStorage.setItem('duyuru-misafir-id',id);}}catch(_){}return{uid:'misafir-'+(id||'yerel'),displayName:'Misafir',guest:true};};
 
 let onlySoon=false,att=null;const MED=new Map(),ANS={};
-let user=guestUser(),image='',N=20,docs=[],RXS=[],VTS=[],CMS=[],unA=null;
+let user=null,isAdmin=false,image='',N=20,docs=[],RXS=[],VTS=[],CMS=[],unA=null,authGeneration=0,feedUnsubscribers=[];
 let cat='Tümü',q='',sort='new',onlySaved=false,onlyMine=false,editing=null,hashDone=false;
 const open=new Set(),drafts={},saved=new Set(ls.get('duyuru-kayit',[])),seen=+localStorage.getItem('duyuru-seen')||0;
 
@@ -673,7 +660,7 @@ let fs=ls.get('duyuru-yazi',16);const setFs=()=>{document.body.style.fontSize=fs
 $('fm').onclick=()=>{fs=Math.max(13,fs-1);setFs();};$('fp').onclick=()=>{fs=Math.min(22,fs+1);setFs();};
 
 /* yardımcılar */
-const fail=e=>alert(e&&e.code==='permission-denied'?'İzin yok. Firestore kurallarını güncellediğinden emin ol.':'İşlem başarısız. Tekrar dene.');
+const fail=e=>alert(e&&e.code==='permission-denied'?'Firestore güvenlik kuralları bu işleme izin vermedi. Proje yöneticisi kuralları kontrol etsin.':'İşlem başarısız. Tekrar dene.');
 const ms=p=>p.createdAt?p.createdAt.toMillis():Date.now();
 function rel(t){const s=Math.round((Date.now()-t)/1000);if(s<60)return'şimdi';const m=Math.round(s/60);if(m<60)return m+' dk önce';const h=Math.round(m/60);if(h<24)return h+' sa önce';const d=Math.round(h/24);return d<30?d+' gün önce':new Date(t).toLocaleDateString('tr-TR');}
 function linkify(el,t){t.split(/(https?:\/\/[^\s<]+|#[\p{L}\p{N}_]+)/gu).forEach((s,i)=>{if(i%2){
@@ -681,14 +668,34 @@ function linkify(el,t){t.split(/(https?:\/\/[^\s<]+|#[\p{L}\p{N}_]+)/gu).forEach
   else{const a=E('a',null,s);a.href=s;a.target='_blank';a.rel='noopener noreferrer nofollow';el.append(a);}}else el.append(s);});}
 const name=()=>($('nm').value.trim()||'Örnek Öğrenci').slice(0,30);
 
-/* Ana sitedeki Firebase oturumunu paylaş. */
+/* Ortak pano abonelikleri yalnız geçerli Firebase oturumunda açılır. */
+function stopFeedListeners(){feedUnsubscribers.forEach(unsubscribe=>unsubscribe());feedUnsubscribers=[];unA=null;docs=[];RXS=[];VTS=[];CMS=[];}
+function startFeedListeners(){
+  if(!user)return;
+  listen();
+  feedUnsubscribers.push(onSnapshot(query(collection(db,'reactions'),limit(2000)),s=>{RXS=s.docs.map(d=>d.data());draw();},()=>{}));
+  feedUnsubscribers.push(onSnapshot(query(collection(db,'votes'),limit(2000)),s=>{VTS=s.docs.map(d=>d.data());draw();},()=>{}));
+  feedUnsubscribers.push(onSnapshot(query(collection(db,'comments'),orderBy('createdAt'),limit(1000)),s=>{CMS=s.docs.map(d=>({...d.data(),_id:d.id}));draw();},()=>{}));
+}
 $('out').onclick=()=>signOut(auth).catch(fail);
-onAuthStateChanged(auth,u=>{
-  user=u||guestUser();$('meRow').hidden=false;$('out').hidden=!u;$('need').hidden=!!u;
-  if(u){const profileName=(ls.get('duyuru-ad','Örnek Öğrenci')||'Örnek Öğrenci').slice(0,30);$('nm').value=profileName;$('who').textContent='Ana site hesabı: '+(u.displayName||u.email||'Giriş yapıldı');}
-  else{$('nm').value=(ls.get('duyuru-ad','Örnek Öğrenci')||'Örnek Öğrenci').slice(0,30);$('who').textContent='Misafir · paylaşımlar bu cihazda';}
+onIdTokenChanged(auth,async u=>{
+  const generation=++authGeneration;stopFeedListeners();user=u;isAdmin=false;
+  $('meRow').hidden=!u;$('out').hidden=!u;$('need').hidden=!!u;
+  if(u){
+    const profileName=(ls.get('duyuru-ad',u.displayName||'Öğrenci')||'Öğrenci').slice(0,30);$('nm').value=profileName;
+    $('who').textContent='Ana site hesabı: '+(u.displayName||u.email||'Giriş yapıldı');
+    try{const token=await getIdTokenResult(u);if(generation!==authGeneration)return;isAdmin=token.claims.admin===true;}catch(_){isAdmin=false;}
+    if(generation!==authGeneration)return;
+    $('msg').textContent='';startFeedListeners();
+  }else{
+    $('nm').value=(ls.get('duyuru-ad','Öğrenci')||'Öğrenci').slice(0,30);
+    $('who').textContent='Giriş yapılmadı · ortak pano için giriş gerekli';
+  }
   draw();
-},e=>{user=guestUser();$('meRow').hidden=false;$('out').hidden=true;$('need').hidden=false;$('who').textContent='Misafir · paylaşımlar bu cihazda';$('msg').textContent='Ana site oturumu okunamadı; misafir olarak yerel paylaşım yapabilirsin. ('+(e.code||'auth/error')+')';draw();});
+},e=>{
+  ++authGeneration;stopFeedListeners();user=null;isAdmin=false;$('meRow').hidden=true;$('out').hidden=true;$('need').hidden=false;
+  $('msg').textContent='Ana site Firebase oturumu okunamadı. Ana sayfada yeniden giriş yapıp bu alanı yenile. ('+(e.code||'auth/error')+')';draw();
+});
 
 /* form: kategori, sayaç, taslak */
 CATS.forEach(c=>$('cat').append(new Option(c,c)));
@@ -784,10 +791,10 @@ const open_=u=>window.open(u,'_blank','noopener');
 
 /* kart */
 function card(d,agg){
-  const p=d.data(),id=d.id,mine=user&&user.uid===p.authorId,adm=user&&ADMINS.includes(user.uid),t0=ms(p);
+  const p=d.data(),id=d.id,mine=user&&user.uid===p.authorId,adm=isAdmin,t0=ms(p);
   const a=E('article','post'+(p.pinned?' pin':''));a.id=id;
   const h=E('header');h.append(E('b',null,p.authorName||'Öğrenci'));
-  if(ADMINS.includes(p.authorId))h.append(E('span','tag adm','Yönetici'));
+  if(isAdmin&&user.uid===p.authorId)h.append(E('span','tag adm','Yönetici'));
   if(p.pinned)h.append(E('span','tag','📌 Sabit'));
   if(t0>seen&&!mine)h.append(E('span','tag new','Yeni'));
   const tm=E('time',null,rel(t0)+(p.editedAt?' · düzenlendi':''));tm.title=new Date(t0).toLocaleString('tr-TR');h.append(tm);a.append(h);
@@ -850,6 +857,7 @@ let tm=0;function draw(){clearTimeout(tm);tm=setTimeout(render,40);}
 const typing=()=>{const f=document.activeElement;return f&&$('list').contains(f)&&f.matches('textarea,input');};
 $('list').addEventListener('focusout',()=>setTimeout(draw,200));
 function render(){
+  if(!user){$('list').innerHTML='<p class="empty">Ortak duyuru panosunu görmek için <a class="back" href="./">ana sitede giriş yap</a>.</p>';$('more').hidden=true;return;}
   if(typing())return;
   const agg={rx:{},vt:{},cm:{}};
   RXS.forEach(r=>{const o=agg.rx[r.postId]||(agg.rx[r.postId]={c:{},my:''});o.c[r.emoji]=(o.c[r.emoji]||0)+1;if(user&&r.uid===user.uid)o.my=r.emoji;});
@@ -867,11 +875,12 @@ function render(){
 }
 
 /* dinleyiciler */
-function listen(){unA&&unA();unA=onSnapshot(query(collection(db,'announcements'),orderBy('createdAt','desc'),limit(N)),s=>{docs=s.docs;draw();},e=>{$('list').innerHTML='<p class="empty">Duyurular yüklenemedi. Firestore kurallarını ve veritabanını kontrol et. ['+e.code+']</p>';});}
-listen();
-onSnapshot(query(collection(db,'reactions'),limit(2000)),s=>{RXS=s.docs.map(d=>d.data());draw();},()=>{});
-onSnapshot(query(collection(db,'votes'),limit(2000)),s=>{VTS=s.docs.map(d=>d.data());draw();},()=>{});
-onSnapshot(query(collection(db,'comments'),orderBy('createdAt'),limit(1000)),s=>{CMS=s.docs.map(d=>({...d.data(),_id:d.id}));draw();},()=>{});
+function listen(){
+  if(!user)return;
+  if(unA){unA();feedUnsubscribers=feedUnsubscribers.filter(unsubscribe=>unsubscribe!==unA);}
+  unA=onSnapshot(query(collection(db,'announcements'),orderBy('createdAt','desc'),limit(N)),s=>{docs=s.docs;draw();},e=>{$('list').innerHTML='<p class="empty">Duyurular yüklenemedi. Firestore kuralları ve veritabanı ayarını kontrol et. ['+e.code+']</p>';});
+  feedUnsubscribers.push(unA);
+}
 </script>
 </body>
 </html>

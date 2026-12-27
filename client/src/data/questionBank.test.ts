@@ -8,6 +8,10 @@ describe("LGS question bank", () => {
     for (const question of questionBank) {
       expect(question.options.map((option) => option.id)).toEqual(["A", "B", "C", "D"]);
       expect(question.options.filter((option) => option.id === question.answer)).toHaveLength(1);
+      const optionTexts = question.options.map((option) => option.text.trim().replace(/\s+/g, " "));
+      expect(optionTexts.every(Boolean), `${question.id}: boş seçenek`).toBe(true);
+      expect(optionTexts.some((text) => /^[a-zçğıöşü]$/iu.test(text)), `${question.id}: tek harfli seçenek`).toBe(false);
+      expect(new Set(optionTexts).size, `${question.id}: yinelenen seçenek`).toBe(4);
     }
   });
 

@@ -23,7 +23,8 @@ const mathQuestions: Question[] = Array.from({ length: 84 }, (_, index) => {
   const type = index % 6;
   if (type === 0) {
     const result = n + 3;
-    return { id: `mat-uslu-${n}`, grade: "8. sınıf", subject: "Matematik", topic: "Üslü ifadeler", difficulty: difficulty(index), question: `2^${n} · 2^3 işleminin sonucu hangi üslü ifadeye eşittir?`, options: textOptions(`2^${result}`, [`2^${n - 3}`, `2^${n * 3}`, `2^${n + 2}`]), answer: "A", explanation: `Aynı tabanlı çarpımda üsler toplanır: ${n} + 3 = ${result}.` };
+    const wrongExponents = [...new Set([n - 3, n * 3, n + 2, n + 4, n + 5])].filter((exponent) => exponent !== result).slice(0, 3);
+    return { id: `mat-uslu-${n}`, grade: "8. sınıf", subject: "Matematik", topic: "Üslü ifadeler", difficulty: difficulty(index), question: `2^${n} · 2^3 işleminin sonucu hangi üslü ifadeye eşittir?`, options: textOptions(`2^${result}`, wrongExponents.map((exponent) => `2^${exponent}`)), answer: "A", explanation: `Aynı tabanlı çarpımda üsler toplanır: ${n} + 3 = ${result}.` };
   }
   if (type === 1) {
     const root = (n % 8) + 2;
@@ -69,7 +70,7 @@ const scienceQuestions: Question[] = Array.from({ length: 84 }, (_, index) => {
   const topics = ["Mevsimler ve iklim", "Madde ve endüstri", "Enerji dönüşümleri", "Elektrik yükleri", "Basit makineler"];
   const topic = topics[(type - 2 + 5) % 5];
   const facts = ["Dünya'nın eksen eğikliği ve dolanma hareketi", "Maddenin tanecikli yapısı", "Enerjinin korunumu", "Elektriklenme ve yük alışverişi", "Kuvvetten kazanç sağlama"][((type - 2 + 5) % 5)];
-  return { id: `fen-${topic.replaceAll(" ", "-")}-${n}`, grade: "8. sınıf", subject: "Fen Bilimleri", topic, difficulty: difficulty(index), question: `${topic} ünitesinde aşağıdakilerden hangisi temel açıklamadır?`, options: textOptions(facts[((type - 2 + 5) % 5)], ["Sadece sıcaklığın değişmesi", "Kütlenin yok olması", "Sesin ışığa dönüşmesi"]), answer: "A", explanation: `${topic} ünitesinde temel ilişki: ${facts[((type - 2 + 5) % 5)]}.` };
+  return { id: `fen-${topic.replaceAll(" ", "-")}-${n}`, grade: "8. sınıf", subject: "Fen Bilimleri", topic, difficulty: difficulty(index), question: `${topic} ünitesinde aşağıdakilerden hangisi temel açıklamadır?`, options: textOptions(facts, ["Sadece sıcaklığın değişmesi", "Kütlenin yok olması", "Sesin ışığa dönüşmesi"]), answer: "A", explanation: `${topic} ünitesinde temel ilişki: ${facts}.` };
 });
 
 const socialQuestions: Question[] = Array.from({ length: 84 }, (_, index) => {
