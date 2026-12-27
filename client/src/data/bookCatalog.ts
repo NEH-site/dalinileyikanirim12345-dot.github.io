@@ -1,0 +1,62 @@
+export type BookRecord = {
+  id: string;
+  title: string;
+  author: string;
+  rights: "public-domain-candidate" | "rights-review";
+  sourceSearch: string;
+};
+
+// Metaveri kataloğu, eserin tam metninin serbestçe dağıtılabileceği anlamına gelmez.
+// Çeviri ve uyarlamaların hakları ayrıca doğrulanmalıdır.
+export const BOOK_CATALOG: BookRecord[] = [
+  { id: "define-adasi", title: "Define Adası", author: "Robert Louis Stevenson", rights: "public-domain-candidate", sourceSearch: "Treasure Island Robert Louis Stevenson" },
+  { id: "80-gunde", title: "80 Günde Devri Alem", author: "Jules Verne", rights: "public-domain-candidate", sourceSearch: "Around the World in Eighty Days Jules Verne" },
+  { id: "denizler-altinda", title: "Denizler Altında Yirmi Bin Fersah", author: "Jules Verne", rights: "public-domain-candidate", sourceSearch: "Twenty Thousand Leagues Under the Sea Jules Verne" },
+  { id: "dunyanin-merkezi", title: "Dünyanın Merkezine Yolculuk", author: "Jules Verne", rights: "public-domain-candidate", sourceSearch: "Journey to the Center of the Earth Jules Verne" },
+  { id: "esrarli-ada", title: "Esrarlı Ada", author: "Jules Verne", rights: "public-domain-candidate", sourceSearch: "The Mysterious Island Jules Verne" },
+  { id: "robinson-crusoe", title: "Robinson Crusoe", author: "Daniel Defoe", rights: "public-domain-candidate", sourceSearch: "Robinson Crusoe Daniel Defoe" },
+  { id: "tom-sawyer", title: "Tom Sawyer’ın Maceraları", author: "Mark Twain", rights: "public-domain-candidate", sourceSearch: "The Adventures of Tom Sawyer Mark Twain" },
+  { id: "huckleberry-finn", title: "Huckleberry Finn’in Maceraları", author: "Mark Twain", rights: "public-domain-candidate", sourceSearch: "Adventures of Huckleberry Finn Mark Twain" },
+  { id: "guliver", title: "Güliver’in Gezileri", author: "Jonathan Swift", rights: "public-domain-candidate", sourceSearch: "Gulliver's Travels Jonathan Swift" },
+  { id: "demiryolu-cocuklari", title: "Demiryolu Çocukları", author: "Edith Nesbit", rights: "public-domain-candidate", sourceSearch: "The Railway Children Edith Nesbit" },
+  { id: "kucuk-prens", title: "Küçük Prens", author: "Antoine de Saint-Exupéry", rights: "public-domain-candidate", sourceSearch: "Le Petit Prince Antoine de Saint-Exupery" },
+  { id: "alice", title: "Alice Harikalar Diyarında", author: "Lewis Carroll", rights: "public-domain-candidate", sourceSearch: "Alice's Adventures in Wonderland Lewis Carroll" },
+  { id: "peter-pan", title: "Peter Pan", author: "J. M. Barrie", rights: "public-domain-candidate", sourceSearch: "Peter Pan J. M. Barrie" },
+  { id: "oz-buyucusu", title: "Muhteşem Oz Büyücüsü", author: "L. Frank Baum", rights: "public-domain-candidate", sourceSearch: "The Wonderful Wizard of Oz L. Frank Baum" },
+  { id: "pinokyo", title: "Pinokyo", author: "Carlo Collodi", rights: "public-domain-candidate", sourceSearch: "The Adventures of Pinocchio Carlo Collodi" },
+  { id: "sirca-kosk", title: "Sırça Köşk", author: "Sabahattin Ali", rights: "public-domain-candidate", sourceSearch: "Sırça Köşk Sabahattin Ali" },
+  { id: "afacanlar-cetesi", title: "Afacanlar Çetesi", author: "İpek Ongun", rights: "rights-review", sourceSearch: "Afacanlar Çetesi İpek Ongun" },
+  { id: "pal-sokagi", title: "Pal Sokağı Çocukları", author: "Ferenc Molnár", rights: "rights-review", sourceSearch: "The Paul Street Boys Ferenc Molnar" },
+  { id: "momo", title: "Momo", author: "Michael Ende", rights: "rights-review", sourceSearch: "Momo Michael Ende" },
+  { id: "bitmeyen-oyku", title: "Bitmeyen Öykü", author: "Michael Ende", rights: "rights-review", sourceSearch: "The Neverending Story Michael Ende" },
+  { id: "beyaz-dis", title: "Beyaz Diş", author: "Jack London", rights: "public-domain-candidate", sourceSearch: "White Fang Jack London" },
+  { id: "vahsetin-cagrisi", title: "Vahşetin Çağrısı", author: "Jack London", rights: "public-domain-candidate", sourceSearch: "The Call of the Wild Jack London" },
+  { id: "bambi", title: "Bambi", author: "Felix Salten", rights: "public-domain-candidate", sourceSearch: "Bambi Felix Salten" },
+  { id: "siyah-inci", title: "Siyah İnci", author: "Anna Sewell", rights: "public-domain-candidate", sourceSearch: "Black Beauty Anna Sewell" },
+  { id: "heidi", title: "Heidi", author: "Johanna Spyri", rights: "public-domain-candidate", sourceSearch: "Heidi Johanna Spyri" },
+  { id: "pollyanna", title: "Pollyanna", author: "Eleanor H. Porter", rights: "public-domain-candidate", sourceSearch: "Pollyanna Eleanor H Porter" },
+  { id: "kucuk-kadinlar", title: "Küçük Kadınlar", author: "Louisa May Alcott", rights: "public-domain-candidate", sourceSearch: "Little Women Louisa May Alcott" },
+  { id: "gizli-bahce", title: "Gizli Bahçe", author: "Frances Hodgson Burnett", rights: "public-domain-candidate", sourceSearch: "The Secret Garden Frances Hodgson Burnett" },
+  { id: "kucuk-lord", title: "Küçük Lord", author: "Frances Hodgson Burnett", rights: "public-domain-candidate", sourceSearch: "Little Lord Fauntleroy Frances Hodgson Burnett" },
+  { id: "orman-kitabi", title: "Orman Kitabı", author: "Rudyard Kipling", rights: "public-domain-candidate", sourceSearch: "The Jungle Book Rudyard Kipling" },
+  { id: "yalniz-efe", title: "Yalnız Efe", author: "Ömer Seyfettin", rights: "public-domain-candidate", sourceSearch: "Yalnız Efe Ömer Seyfettin" },
+  { id: "omerin-cocuklugu", title: "Ömer’in Çocukluğu", author: "Muallim Naci", rights: "public-domain-candidate", sourceSearch: "Ömer'in Çocukluğu Muallim Naci" },
+  { id: "bacaksiz-kamyon", title: "Bacaksız Kamyon Sürücüsü", author: "Rıfat Ilgaz", rights: "rights-review", sourceSearch: "Bacaksız Kamyon Sürücüsü Rıfat Ilgaz" },
+  { id: "bacaksiz-okulda", title: "Bacaksız Okulda", author: "Rıfat Ilgaz", rights: "rights-review", sourceSearch: "Bacaksız Okulda Rıfat Ilgaz" },
+  { id: "alagun-cocuklari", title: "Alagün Çocukları", author: "Nezihe Meriç", rights: "rights-review", sourceSearch: "Alagün Çocukları Nezihe Meriç" },
+  { id: "babamin-gozleri", title: "Babamın Gözleri Kedi Gözleri", author: "Sevim Ak", rights: "rights-review", sourceSearch: "Babamın Gözleri Kedi Gözleri Sevim Ak" },
+  { id: "adanin-kuslari", title: "Adanın Kuşları", author: "Demirtaş Ceyhun", rights: "rights-review", sourceSearch: "Adanın Kuşları Demirtaş Ceyhun" },
+  { id: "alti-yil", title: "Altı Yıl Tam Pansiyon", author: "Tolga Gümüşay", rights: "rights-review", sourceSearch: "Altı Yıl Tam Pansiyon Tolga Gümüşay" },
+  { id: "incinin-maceralari", title: "İnci’nin Maceraları", author: "Ömer Seyfettin", rights: "public-domain-candidate", sourceSearch: "İnci'nin Maceraları Ömer Seyfettin" },
+  { id: "cocuk-kalbi", title: "Çocuk Kalbi", author: "Edmondo de Amicis", rights: "public-domain-candidate", sourceSearch: "Cuore Edmondo de Amicis" },
+  { id: "oliver-twist", title: "Oliver Twist", author: "Charles Dickens", rights: "public-domain-candidate", sourceSearch: "Oliver Twist Charles Dickens" },
+  { id: "david-copperfield", title: "David Copperfield", author: "Charles Dickens", rights: "public-domain-candidate", sourceSearch: "David Copperfield Charles Dickens" },
+  { id: "gumus-patenler", title: "Gümüş Patenler", author: "Mary Mapes Dodge", rights: "public-domain-candidate", sourceSearch: "Hans Brinker or The Silver Skates Mary Mapes Dodge" },
+  { id: "kacirilan-cocuk", title: "Kaçırılan Çocuk", author: "Robert Louis Stevenson", rights: "public-domain-candidate", sourceSearch: "Kidnapped Robert Louis Stevenson" },
+  { id: "robin-hood", title: "Robin Hood’un Maceraları", author: "Howard Pyle", rights: "public-domain-candidate", sourceSearch: "The Merry Adventures of Robin Hood Howard Pyle" },
+  { id: "don-kisot", title: "Don Kişot (Çocuklara Uyarlama)", author: "Miguel de Cervantes", rights: "rights-review", sourceSearch: "Don Quixote Miguel de Cervantes" },
+  { id: "korkusuz-kaptanlar", title: "Korkusuz Kaptanlar", author: "Rudyard Kipling", rights: "public-domain-candidate", sourceSearch: "Captains Courageous Rudyard Kipling" },
+  { id: "calinan-tac", title: "Çalınan Taç", author: "Mark Twain", rights: "public-domain-candidate", sourceSearch: "The Stolen White Elephant Mark Twain" },
+  { id: "kucuk-ornek-kizlar", title: "Küçük Örnek Kızlar", author: "Kontes de Ségur", rights: "public-domain-candidate", sourceSearch: "Les Petites Filles Modeles Comtesse de Segur" },
+  { id: "sefiller", title: "Sefiller (Çocuklara Uyarlama)", author: "Victor Hugo", rights: "rights-review", sourceSearch: "Les Miserables Victor Hugo" },
+];
