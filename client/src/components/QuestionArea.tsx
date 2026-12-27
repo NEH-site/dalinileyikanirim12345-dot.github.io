@@ -16,6 +16,7 @@ const difficultyOptions = ["Tümü", "Kolay", "Orta", "Zor"] as const;
 const QUESTION_HISTORY_KEY = "neh-question-history-v07";
 const ONLINE_QUESTION_TIMEOUT_MS = 4_000;
 const QUESTION_GENERATION_TIMEOUT_MS = 6_000;
+const EXPLANATION_TIMEOUT_MS = 120_000;
 
 function withTimeout<T>(task: Promise<T>, timeoutMs: number, message: string) {
   let timeoutId = 0;
@@ -87,6 +88,7 @@ export default function QuestionArea({ offlineMode, onQuestionAnswered }: Props)
   const recentQuestions = useRef<string[]>(questionHistory.current.texts);
   const recentQuestionIds = useRef<string[]>(questionHistory.current.ids);
   const lastQuestionId = useRef<string | undefined>(undefined);
+  const explanationRequestRef = useRef(0);
 
   const topics = useMemo(() => {
     const matching = questionBank.filter((item) => subject === "Tümü" || item.subject === subject);
@@ -96,6 +98,12 @@ export default function QuestionArea({ offlineMode, onQuestionAnswered }: Props)
   const cannotAdvance = loading || explaining;
 
   useEffect(() => subscribeLocalAi(setAiState), []);
+
+  useEffect(() => () => {
+    // Geç gelen bir AI yanıtı, bileşen kapandıktan veya yeni soruya geçildikten sonra
+    // zaman aşımı geri bildirimini yeniden yazamasın.
+    explanationRequestRef.current += 1;
+  }, []);
 
   const remember = (item: Question) => {
     const fingerprint = questionFingerprint(item.question);
@@ -107,6 +115,7 @@ export default function QuestionArea({ offlineMode, onQuestionAnswered }: Props)
 
   const nextQuestion = async () => {
     if (loading || explaining) return;
+    explanationRequestRef.current += 1;
     setLoading(true);
     setQuestion(null);
     setSource(null);
@@ -218,14 +227,31 @@ export default function QuestionArea({ offlineMode, onQuestionAnswered }: Props)
 
     setFeedback({ correct: false, title: "Bu seçenek doğru değil.", longText: "Ayrıntılı çözüm hazırlanıyor…" });
     setExplaining(true);
+    const explanationRequestId = ++explanationRequestRef.current;
     let explanation = question.explanation.trim();
     if (explanation.length < 360) {
       try {
-        explanation = await explainLocalQuestion(question, selected);
-      } catch {
+        explanation = await withTimeout(
+          explainLocalQuestion(question, selected),
+          EXPLANATION_TIMEOUT_MS,
+          "Açıklama zaman aşımına uğradı.",
+        );
+      } catch (cause) {
+        if (cause instanceof Error && cause.message === "Açıklama zaman aşımına uğradı.") {
+          if (explanationRequestRef.current === explanationRequestId) {
+            setFeedback({
+              correct: false,
+              title: "Açıklama zaman aşımına uğradı.",
+              longText: "Açıklama 2 dakika içinde gelmedi. Yeni soruya geçebilirsin.",
+            });
+            setExplaining(false);
+          }
+          return;
+        }
         // Keep the verified item-bank/API rationale if device AI is unavailable or the model download is declined.
       }
     }
+    if (explanationRequestRef.current !== explanationRequestId) return;
     if (!explanation) explanation = "Bu soru için kayıtlı ayrıntılı çözüm bulunamadı.";
     const selectedChoice = question.options.find((option) => option.id.toUpperCase() === selected.toUpperCase());
     setFeedback({
