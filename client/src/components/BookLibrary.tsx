@@ -34,6 +34,7 @@ export default function BookLibrary() {
 
   const savedIds = useMemo(() => new Set(stored.map((book) => book.id)), [stored]);
   const results = useMemo(() => BOOK_CATALOG.filter((book) => `${book.title} ${book.author}`.toLocaleLowerCase("tr-TR").includes(query.toLocaleLowerCase("tr-TR"))), [query]);
+  const verifiedPublicBookCount = BOOK_CATALOG.filter((book) => book.rights === "public-domain-us-verified").length;
 
   const openBook = async (book: BookRecord) => {
     const saved = await getStoredBook(book.id).catch(() => undefined);
@@ -122,14 +123,23 @@ export default function BookLibrary() {
 
   if (activeBook) return <section className="library-page">
     <div className="library-page-head"><div><span className="section-kicker"><span /> HİKÂYE & KİTAP ALANI</span><h1>{activeBook.title}</h1><p>{activeBook.author}</p></div><button type="button" className="library-back" onClick={() => setActiveBook(null)}><ArrowLeft size={15} /> Kataloğa dön</button></div>
-    <div className="book-import-card"><BookOpen size={22} /><div><h2>Çevrimdışı okuma</h2><p>Yalnızca kullanmaya ve saklamaya yetkili olduğun bir metni indir. Bazı kaynaklar tarayıcıdan doğrudan indirmeyi engelleyebilir; o durumda .txt dosyasını indirip içe aktar.</p><label className="book-source-label">Açık düz metin kaynak adresi<input type="url" value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} placeholder="https://.../kitap.txt" /></label><div className="book-import-actions"><button type="button" className="book-primary" onClick={() => void downloadFromUrl()} disabled={busy || !online}><Download size={15} />{busy ? "İndiriliyor…" : "İnternetten indir ve kaydet"}</button><label className="book-secondary"><input type="file" accept=".txt,text/plain" onChange={(event) => void importText(event)} /> .txt dosyasını içe aktar</label><a href={`https://www.gutenberg.org/ebooks/search/?query=${encodeURIComponent(activeBook.sourceSearch)}`} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Kaynak ara</a></div><small>IndexedDB üzerinde saklanır · en fazla 20 MB · kaynak dosya haklarını ve çeviri lisansını kontrol et.</small></div></div>
+    <div className="book-import-card"><BookOpen size={22} /><div><h2>Çevrimdışı okuma</h2><p>Yalnızca kullanmaya ve saklamaya yetkili olduğun bir metni indir. Bazı kaynaklar tarayıcıdan doğrudan indirmeyi engelleyebilir; o durumda .txt dosyasını indirip içe aktar.</p><label className="book-source-label">Açık düz metin kaynak adresi<input type="url" value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} placeholder="https://.../kitap.txt" /></label><div className="book-import-actions"><button type="button" className="book-primary" onClick={() => void downloadFromUrl()} disabled={busy || !online}><Download size={15} />{busy ? "İndiriliyor…" : "İnternetten indir ve kaydet"}</button><label className="book-secondary"><input type="file" accept=".txt,text/plain" onChange={(event) => void importText(event)} /> .txt dosyasını içe aktar</label><a href={activeBook.sourceUrl ?? `https://www.gutenberg.org/ebooks/search/?query=${encodeURIComponent(activeBook.sourceSearch)}`} target="_blank" rel="noreferrer noopener"><ExternalLink size={14} /> {activeBook.sourceUrl ? "Resmî eser sayfası" : "Kaynak ara"}</a></div><small>IndexedDB üzerinde saklanır · en fazla 20 MB · kaynak dosya haklarını ve çeviri lisansını kontrol et.</small></div></div>
   </section>;
 
   return <section className="library-page">
-    <div className="library-page-head"><div><span className="section-kicker"><span /> HİKÂYE & KİTAP ALANI</span><h1>Okuma molası, çalışma ritmini desteklesin.</h1><p>50 çocuk romanından oluşan katalog. Okuma süreleri ders molası kredisiyle sınırlı oyun alanından ayrıdır.</p></div><div className="library-count"><BookOpen size={18} /> {stored.length} çevrimdışı kitap</div></div>
-    <div className="library-notice">Katalog eser adlarını içerir; telifli kitapların tam metni uygulamaya eklenmez. Kaynağını yasal olarak edindiğin düz metni cihazına kaydedebilirsin.</div>
+    <div className="library-page-head"><div><span className="section-kicker"><span /> HİKÂYE & KİTAP ALANI</span><h1>Okuma molası, çalışma ritmini desteklesin.</h1><p>{BOOK_CATALOG.length} eser kaydı; bunların {verifiedPublicBookCount} tanesi doğrulanmış Project Gutenberg eser sayfasına bağlanır. Çevrimdışı metin ekleme oyun kredilerinden ayrıdır.</p></div><div className="library-count"><BookOpen size={18} /> {stored.length} çevrimdışı kitap</div></div>
+    <div className="library-notice">Yeni eklenen 3 eser Project Gutenberg’de ücretsizdir ve kaynak sayfasında ABD’de kamu malı olarak işaretlenmiştir. Yalnızca orijinal İngilizce eser sayfalarına bağlantı verilir; metin veya çeviri kopyalanmaz. Başka ülkelerdeki telif koşullarını kontrol et.</div>
     <label className="library-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Kitap veya yazar ara" /></label>
-    <div className="library-grid">{results.map((book) => <article className="library-book-card" key={book.id}><div className="library-book-icon"><BookOpen size={20} /></div><div className="library-book-copy"><span className="library-rights">{book.rights === "public-domain-candidate" ? "ESER KAMU MALI OLABİLİR · ÇEVİRİYİ KONTROL ET" : "METİN LİSANSI KONTROLÜ GEREKİYOR"}</span><h2>{book.title}</h2><p>{book.author}</p></div>{savedIds.has(book.id) ? <button type="button" className="library-open" onClick={() => void openSaved(book)}><BookOpen size={15} /> Oku</button> : <button type="button" className="library-open" onClick={() => void openBook(book)}><Download size={15} /> İndir</button>}</article>)}</div>
+    <div className="library-grid">{results.map((book) => <article className="library-book-card" key={book.id}>
+      <div className="library-book-icon"><BookOpen size={20} /></div>
+      <div className="library-book-copy">
+        <span className="library-rights">{book.rights === "public-domain-us-verified" ? "PROJECT GUTENBERG · ABD’DE KAMU MALI" : book.rights === "public-domain-candidate" ? "ESER KAMU MALI OLABİLİR · ÇEVİRİYİ KONTROL ET" : "METİN LİSANSI KONTROLÜ GEREKİYOR"}</span>
+        <h2>{book.title}</h2>
+        <p>{book.author}{book.language === "en" ? " · İngilizce orijinal" : ""}</p>
+        {book.sourceUrl && <a className="library-card-source" href={book.sourceUrl} target="_blank" rel="noreferrer noopener">Resmî eser sayfasında oku <ExternalLink size={12} /></a>}
+      </div>
+      {savedIds.has(book.id) ? <button type="button" className="library-open" onClick={() => void openSaved(book)}><BookOpen size={15} /> Oku</button> : <button type="button" className="library-open" onClick={() => void openBook(book)}><Download size={15} /> Metin ekle</button>}
+    </article>)}</div>
     {results.length === 0 && <div className="library-empty">Bu aramayla eşleşen kitap bulunamadı.</div>}
   </section>;
 }

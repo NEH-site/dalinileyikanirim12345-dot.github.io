@@ -8,7 +8,7 @@
 <title>Duyurular | Öğrenci Hayatı</title>
 <meta name="description" content="Öğrenciler için ortak duyuru panosu: kategoriler, anketler, yorumlar ve tepkiler.">
 <style>
-:root{--ink:#0a0f17;--panel:#121a26;--line:#223044;--chalk:#e9eef6;--dim:#93a3b8;--sky:#6cb6ff;--onsky:#06121f;--amber:#f4b94a;--red:#ff8a8a;--bg2:#0d141e;--btn:#182231;color-scheme:dark}
+:root{--ink:#090e15;--panel:#111925;--line:#29364a;--chalk:#dbe4ee;--dim:#aab7c9;--sky:#80bdff;--onsky:#06121f;--amber:#f4c777;--red:#ff9a9a;--bg2:#0d141e;--btn:#182231;color-scheme:dark}
 :root[data-theme=light]{--ink:#f2f5fa;--panel:#fff;--line:#d3dbe8;--chalk:#142033;--dim:#586a82;--sky:#1f6fd1;--onsky:#fff;--amber:#a65f00;--red:#c62828;--bg2:#eef2f8;--btn:#e6ecf5;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--ink);color:var(--chalk);font:16px/1.55 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;padding:clamp(16px,4vw,44px)}
@@ -72,7 +72,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--dim)}
 dialog{background:transparent;border:0;padding:0;max-width:96vw;max-height:96vh}
 dialog::backdrop{background:#000c}
 dialog img{max-width:96vw;max-height:92vh;display:block;border-radius:8px;cursor:zoom-out}
-body.embedded{padding:14px;background:#071016;color:#eef8f7}
+body.embedded{padding:14px;background:#071016;color:var(--chalk)}
 body.embedded main{max-width:1120px}
 body.embedded .top{display:none}
 input,textarea,select{font-size:max(16px,1em);-webkit-user-select:text;user-select:text}
@@ -653,8 +653,9 @@ const open=new Set(),drafts={},saved=new Set(ls.get('duyuru-kayit',[])),seen=+lo
 
 /* tema */
 const root=document.documentElement;
-root.dataset.theme=ls.get('duyuru-tema',matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
-$('theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='light'?'dark':'light';ls.set('duyuru-tema',root.dataset.theme);};
+const themeKey='duyuru-tema-v2';
+root.dataset.theme=embedded?'dark':(ls.get(themeKey,'dark')==='light'?'light':'dark');
+$('theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='light'?'dark':'light';ls.set(themeKey,root.dataset.theme);};
 addEventListener('pagehide',()=>localStorage.setItem('duyuru-seen',Date.now()));
 let fs=ls.get('duyuru-yazi',16);const setFs=()=>{document.body.style.fontSize=fs+'px';ls.set('duyuru-yazi',fs);};setFs();
 $('fm').onclick=()=>{fs=Math.max(13,fs-1);setFs();};$('fp').onclick=()=>{fs=Math.min(22,fs+1);setFs();};

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Clock3, Gamepad2, LockKeyhole, Play, RotateCcw, Sparkles } from "lucide-react";
 import { MINI_GAMES, createGameExpiry, remainingGameSeconds, type MiniGame } from "../data/miniGames";
 import { toast } from "sonner";
+import { GAME_CREDIT_COST } from "../lib/studyCredits";
+import { startPaidGameSession } from "../lib/gameSession";
 
 const SESSION_KEY = "neh-active-mini-game-v1";
 type Session = { gameId: string; endsAt: number };
@@ -15,7 +17,11 @@ const readSession = (): Session | null => {
   } catch { return null; }
 };
 const saveSession = (session: Session | null) => {
-  try { if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session)); else localStorage.removeItem(SESSION_KEY); } catch { /* session continues in memory */ }
+  try {
+    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    else localStorage.removeItem(SESSION_KEY);
+    return true;
+  } catch { return false; }
 };
 const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
 
@@ -98,12 +104,15 @@ export default function GameArena({ credits, onSpendCredit }: Props) {
   }, [session, challenge]);
 
   const start = (game: MiniGame) => {
-    if (!onSpendCredit()) {
-      toast.info("Oyun molası için önce 10 çalışma sorusu çözerek mola kredisi kazan.");
+    if (credits < GAME_CREDIT_COST) {
+      toast.info(`Bir oyun turu ${GAME_CREDIT_COST} kredi ister; her cevaplanan soru ${GAME_CREDIT_COST} kredi kazandırır.`);
       return;
     }
     const next = { gameId: game.id, endsAt: createGameExpiry(Date.now()) };
-    saveSession(next);
+    if (!startPaidGameSession(next, saveSession, onSpendCredit)) {
+      toast.error("Oyun oturumu kaydedilemedi veya kredi düşülemedi; kredi kaybı olmaması için oyun başlatılmadı.");
+      return;
+    }
     setSession(next);
     setScore(0);
     setFeedback("");
@@ -149,8 +158,8 @@ export default function GameArena({ credits, onSpendCredit }: Props) {
   }, [challenge, session]);
 
   return <section className="game-arena-page">
-    <div className="library-page-head"><div><span className="section-kicker"><span /> DERS SONRASI KISA MOLA</span><h1>Oyun alanı</h1><p>Her oyun kredisi 10 çalışma sorusuyla kazanılır. Bir tur en fazla 05:00 sürer; süre bitince kendiliğinden kapanır.</p></div><div className="game-credit-badge"><Sparkles size={17} /> {credits} mola kredisi</div></div>
-    <div className="game-rule-banner"><Clock3 size={16} /><span>300 saniye üst sınır · kredi oyun başında harcanır · erken çıkışta kredi iade edilmez · bu cihazdaki yerel ilerleme</span></div>
+    <div className="library-page-head"><div><span className="section-kicker"><span /> DERS SONRASI KISA MOLA</span><h1>Oyun alanı</h1><p>Her cevaplanan soru {GAME_CREDIT_COST} oyun kredisi kazandırır. 5 dakikalık her oyun {GAME_CREDIT_COST} kredi harcar: 1 soru = 1 oyun turu.</p></div><div className="game-credit-badge"><Sparkles size={17} /> {credits} oyun kredisi</div></div>
+    <div className="game-rule-banner"><Clock3 size={16} /><span>300 saniye üst sınır · {GAME_CREDIT_COST} kredi tur başında harcanır · erken çıkışta iade edilmez · bakiye bu cihazda saklanır</span></div>
     {activeGame && session ? <div className="game-live-card">
       <div className="game-live-top"><button type="button" className="library-back" onClick={end}><ArrowLeft size={15} /> Oyun listesini aç</button><span className={`game-clock${remaining <= 30 ? " is-low" : ""}`} aria-live="polite">{formatTime(remaining)}</span></div>
       <div className="game-live-body"><span className="section-kicker"><span /> {activeGame.title.toLocaleUpperCase("tr-TR")}</span><h2>{challenge?.label ?? "Mini tur"}</h2><p>{challenge?.prompt}</p>
@@ -158,8 +167,8 @@ export default function GameArena({ credits, onSpendCredit }: Props) {
         <div className="game-live-footer"><strong>Tur puanı: {score}</strong><button type="button" className="game-skip" onClick={() => { if (activeGame) { setChallenge(challengeFor(activeGame)); setAnswer(""); setFeedback(""); setReady(false); } }}><RotateCcw size={13} /> Soruyu değiştir</button></div>{feedback && <p className="game-feedback" role="status">{feedback}</p>}
       </div>
     </div> : <>
-      <div className="game-unlock-card"><LockKeyhole size={19} /><div><strong>{credits > 0 ? "Mola hakkın hazır." : "Oyunlar ders çalıştıktan sonra açılır."}</strong><span>{credits > 0 ? "Bir oyun seç; başlarken bir kredin harcanır." : "10 soruyu cevapla, bir mola kredisi kazan. Günlük üst sınır 5 kredidir."}</span></div></div>
-      <div className="game-grid">{MINI_GAMES.map((game, index) => <article className="game-card" key={game.id}><div className="game-card-index">{String(index + 1).padStart(2, "0")}</div><div className="game-card-icon"><Gamepad2 size={18} /></div><h2>{game.title}</h2><p>{game.description}</p><button type="button" onClick={() => start(game)} disabled={credits < 1}><Play size={14} /> {credits > 0 ? "Başlat · 1 kredi" : "Kredi gerekli"}</button></article>)}</div>
+      <div className="game-unlock-card"><LockKeyhole size={19} /><div><strong>{credits >= GAME_CREDIT_COST ? "Mola hakkın hazır." : "Oyunlar soru çözerek açılır."}</strong><span>{credits >= GAME_CREDIT_COST ? `Bir tur başlatırken ${GAME_CREDIT_COST} kredi harcanır.` : `Bir soruyu cevapla ve ${GAME_CREDIT_COST} kredi kazan. Günlük kredi sınırı yoktur.`}</span></div></div>
+      <div className="game-grid">{MINI_GAMES.map((game, index) => <article className="game-card" key={game.id}><div className="game-card-index">{String(index + 1).padStart(2, "0")}</div><div className="game-card-icon"><Gamepad2 size={18} /></div><h2>{game.title}</h2><p>{game.description}</p><button type="button" onClick={() => start(game)} disabled={credits < GAME_CREDIT_COST}><Play size={14} /> {credits >= GAME_CREDIT_COST ? `Başlat · ${GAME_CREDIT_COST} kredi` : "5 kredi gerekli"}</button></article>)}</div>
     </>}
   </section>;
 }

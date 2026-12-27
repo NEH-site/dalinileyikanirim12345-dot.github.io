@@ -10,6 +10,7 @@ import {
 } from "firebase/firestore";
 import type { User } from "firebase/auth";
 import { db } from "@/lib/firebase";
+import { isLeaderboardAccountActive, isRegisteredLeaderboardUser } from "./leaderboardActivity";
 
 export const QUESTION_POINTS = {
   Kolay: 3,
@@ -47,12 +48,14 @@ function notifyLeaderboardUpdated() {
 }
 
 export async function ensureLeaderboardProfile(user: User) {
+  if (!isRegisteredLeaderboardUser(user)) return;
   const ref = leaderboardRef(user.uid);
   const displayName = getLeaderboardDisplayName(user);
+  const updatedAt = new Date().toISOString();
   await runTransaction(db, async (transaction) => {
     const snapshot = await transaction.get(ref);
     if (snapshot.exists()) {
-      transaction.update(ref, { uid: user.uid, displayName });
+      transaction.update(ref, { uid: user.uid, displayName, updatedAt });
       return;
     }
     transaction.set(ref, {
@@ -65,7 +68,7 @@ export async function ensureLeaderboardProfile(user: User) {
 }
 
 export async function addLeaderboardPoints(user: User | null, amount: number) {
-  if (!user || !Number.isFinite(amount) || amount <= 0) return 0;
+  if (!isRegisteredLeaderboardUser(user) || !Number.isFinite(amount) || amount <= 0) return 0;
   const points = Math.round(amount);
   const ref = leaderboardRef(user.uid);
   await runTransaction(db, async (transaction) => {
@@ -82,10 +85,12 @@ export async function addLeaderboardPoints(user: User | null, amount: number) {
   return points;
 }
 
-function toEntry(id: string, data: Record<string, unknown>): LeaderboardEntry {
+function toEntry(id: string, data: Record<string, unknown>, now = Date.now()): LeaderboardEntry | null {
+  const uid = typeof data.uid === "string" && data.uid ? data.uid : id;
+  if (uid !== id || !isLeaderboardAccountActive(data.updatedAt, now)) return null;
   return {
     id,
-    uid: typeof data.uid === "string" && data.uid ? data.uid : id,
+    uid,
     displayName: typeof data.displayName === "string" && data.displayName.trim() ? data.displayName.trim() : "Öğrenci",
     points: Math.max(0, Number(data.points) || 0),
   };
@@ -98,12 +103,16 @@ export function subscribeLeaderboard(
   const leaderboardQuery = query(collection(db, "leaderboard"), orderBy("points", "desc"));
   return onSnapshot(
     leaderboardQuery,
-    (snapshot) => onChange(snapshot.docs.map((item) => toEntry(item.id, item.data() as Record<string, unknown>))),
+    (snapshot) => onChange(snapshot.docs
+      .map((item) => toEntry(item.id, item.data() as Record<string, unknown>))
+      .filter((entry): entry is LeaderboardEntry => entry !== null)),
     (error) => onError?.(error),
   );
 }
 
 export async function readLeaderboard() {
   const snapshot = await getDocs(query(collection(db, "leaderboard"), orderBy("points", "desc")));
-  return snapshot.docs.map((item) => toEntry(item.id, item.data() as Record<string, unknown>));
+  return snapshot.docs
+    .map((item) => toEntry(item.id, item.data() as Record<string, unknown>))
+    .filter((entry): entry is LeaderboardEntry => entry !== null);
 }

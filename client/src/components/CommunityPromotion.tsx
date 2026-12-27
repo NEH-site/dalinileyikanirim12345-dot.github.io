@@ -68,10 +68,11 @@ function displayError() {
 
 export default function CommunityPromotion() {
   const { user } = useAuth();
+  const leaderboardUser = user && !user.isAnonymous ? user : null;
   const storageKey = `neh-community-points-v2:${user?.uid ?? "guest"}`;
   const [state, setState] = useState<CommunityState>(() => readState(storageKey));
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
-  const [leaderboardLoading, setLeaderboardLoading] = useState(Boolean(user));
+  const [leaderboardLoading, setLeaderboardLoading] = useState(Boolean(leaderboardUser));
   const [leaderboardError, setLeaderboardError] = useState("");
 
   useEffect(() => {
@@ -79,7 +80,7 @@ export default function CommunityPromotion() {
   }, [storageKey]);
 
   useEffect(() => {
-    if (!user) {
+    if (!leaderboardUser) {
       setEntries([]);
       setLeaderboardLoading(false);
       setLeaderboardError("");
@@ -89,7 +90,7 @@ export default function CommunityPromotion() {
     let active = true;
     setLeaderboardLoading(true);
     setLeaderboardError("");
-    void ensureLeaderboardProfile(user).catch(() => {
+    void ensureLeaderboardProfile(leaderboardUser).catch(() => {
       if (active) setLeaderboardError(displayError());
     });
     const unsubscribe = subscribeLeaderboard(
@@ -97,7 +98,7 @@ export default function CommunityPromotion() {
         if (!active) return;
         setEntries(nextEntries);
         setLeaderboardLoading(false);
-        const ownEntry = nextEntries.find((entry) => entry.uid === user.uid);
+        const ownEntry = nextEntries.find((entry) => entry.uid === leaderboardUser.uid);
         if (ownEntry) setState((current) => ({ ...current, points: ownEntry.points }));
       },
       () => {
@@ -111,11 +112,11 @@ export default function CommunityPromotion() {
       active = false;
       unsubscribe();
     };
-  }, [user]);
+  }, [leaderboardUser]);
 
   if (!isWebDistribution()) return null;
 
-  const ownEntry = user ? entries.find((entry) => entry.uid === user.uid) : undefined;
+  const ownEntry = leaderboardUser ? entries.find((entry) => entry.uid === leaderboardUser.uid) : undefined;
   const points = ownEntry?.points ?? state.points;
   const level = getLevel(points);
   const progress = level.target === level.start ? 100 : Math.min(100, Math.max(4, ((points - level.start) / (level.target - level.start)) * 100));
@@ -130,7 +131,7 @@ export default function CommunityPromotion() {
   };
 
   const awardPromotionPoints = async (amount: number) => {
-    if (!user) {
+    if (!user || user.isAnonymous) {
       save({ ...state, points: state.points + amount });
       return;
     }
@@ -224,7 +225,7 @@ export default function CommunityPromotion() {
           <h3>Öğrenciler ve puanları</h3>
           {leaderboardLoading && <p className="community-board-status">Hesaplar yükleniyor…</p>}
           {!leaderboardLoading && leaderboardError && <p className="community-board-status community-board-error">{leaderboardError}</p>}
-          {!leaderboardLoading && !leaderboardError && entries.length === 0 && <p className="community-board-status">İlk doğru cevabını verince Firebase lider tablosunda görüneceksin.</p>}
+          {!leaderboardLoading && !leaderboardError && entries.length === 0 && <p className="community-board-status">Giriş yapılmış hesabı olan ve son 30 günde etkinleşen öğrenciler burada görünür.</p>}
           {!leaderboardLoading && !leaderboardError && entries.length > 0 && <ol className="community-leaderboard-list">
             {entries.map((entry, index) => <li key={entry.id} className={entry.uid === user?.uid ? "is-current-user" : ""}>
               <span className="community-rank">{index + 1}</span>
@@ -232,7 +233,7 @@ export default function CommunityPromotion() {
               <strong>{entry.points} <small>puan</small></strong>
             </li>)}
           </ol>}
-          <p className="community-board-note">Giriş yapan Firebase hesapları puanlarıyla birlikte listelenir.</p>
+          <p className="community-board-note">Misafir/anonim hesaplar ve son 30 günde etkinleşmeyen eski profil kayıtları listelenmez.</p>
         </div>
       </div>
 

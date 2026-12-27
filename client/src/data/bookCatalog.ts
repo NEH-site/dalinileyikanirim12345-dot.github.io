@@ -2,12 +2,14 @@ export type BookRecord = {
   id: string;
   title: string;
   author: string;
-  rights: "public-domain-candidate" | "rights-review";
+  rights: "public-domain-candidate" | "rights-review" | "public-domain-us-verified";
   sourceSearch: string;
+  language?: string;
+  sourceUrl?: string;
 };
 
-// Metaveri kataloğu, eserin tam metninin serbestçe dağıtılabileceği anlamına gelmez.
-// Çeviri ve uyarlamaların hakları ayrıca doğrulanmalıdır.
+// Doğrulanmış yeni kayıtlar Project Gutenberg'in İngilizce orijinal eser sayfalarına bağlanır.
+// Gutenberg bu eserleri ABD'de kamu malı olarak işaretler; çeviriler dahil başka sürümlerin hakları ayrı değerlendirilmelidir.
 export const BOOK_CATALOG: BookRecord[] = [
   { id: "define-adasi", title: "Define Adası", author: "Robert Louis Stevenson", rights: "public-domain-candidate", sourceSearch: "Treasure Island Robert Louis Stevenson" },
   { id: "80-gunde", title: "80 Günde Devri Alem", author: "Jules Verne", rights: "public-domain-candidate", sourceSearch: "Around the World in Eighty Days Jules Verne" },
@@ -59,4 +61,7 @@ export const BOOK_CATALOG: BookRecord[] = [
   { id: "calinan-tac", title: "Çalınan Taç", author: "Mark Twain", rights: "public-domain-candidate", sourceSearch: "The Stolen White Elephant Mark Twain" },
   { id: "kucuk-ornek-kizlar", title: "Küçük Örnek Kızlar", author: "Kontes de Ségur", rights: "public-domain-candidate", sourceSearch: "Les Petites Filles Modeles Comtesse de Segur" },
   { id: "sefiller", title: "Sefiller (Çocuklara Uyarlama)", author: "Victor Hugo", rights: "rights-review", sourceSearch: "Les Miserables Victor Hugo" },
+  { id: "anne-of-green-gables", title: "Anne of Green Gables", author: "L. M. Montgomery", rights: "public-domain-us-verified", sourceSearch: "Anne of Green Gables L. M. Montgomery", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/45" },
+  { id: "a-little-princess", title: "A Little Princess", author: "Frances Hodgson Burnett", rights: "public-domain-us-verified", sourceSearch: "A Little Princess Frances Hodgson Burnett", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/146" },
+  { id: "wind-in-the-willows", title: "The Wind in the Willows", author: "Kenneth Grahame", rights: "public-domain-us-verified", sourceSearch: "The Wind in the Willows Kenneth Grahame", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/289" },
 ];

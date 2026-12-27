@@ -47,7 +47,7 @@ import { isWebDistribution } from "../lib/platform";
 import { useAuth } from "../contexts/AuthContext";
 import { addLeaderboardPoints, pointsForDifficulty } from "../lib/leaderboard";
 import { removeExpiredMessages, secondsUntilExpiry } from "../lib/transientChatMemory";
-import { getCreditState, recordStudyQuestion, spendBreakCredit } from "../lib/studyCredits";
+import { getCreditState, recordStudyQuestion, spendGameCredits } from "../lib/studyCredits";
 const CommunityPromotion = lazy(() => import("../components/CommunityPromotion"));
 const StudyTools = lazy(() => import("../components/StudyTools"));
 const StudentPanels = lazy(() => import("../components/StudentPanels"));
@@ -403,7 +403,7 @@ export default function Home() {
     const nextCount = readDailyQuestionCount() + 1;
     safeStorageSet("neh-daily-question-progress", JSON.stringify({ date: localDateKey(), count: nextCount }));
     setQuestionsSolved(nextCount);
-    setCreditState(recordStudyQuestion());
+    setCreditState(recordStudyQuestion(question.id));
     if (!correct || !user) return;
     const points = pointsForDifficulty(question.difficulty);
     void addLeaderboardPoints(user, points)
@@ -518,16 +518,20 @@ export default function Home() {
           ? current.map((message) => message.id === streamId ? coachMessage : message)
           : [...current, coachMessage].slice(-40)
         : [...current, coachMessage].slice(-40));
-      if (sentMode === "solve") {
+      if (sentMode === "solve" && currentQuestion) {
         const nextCount = readDailyQuestionCount() + 1;
         safeStorageSet("neh-daily-question-progress", JSON.stringify({ date: localDateKey(), count: nextCount }));
         setQuestionsSolved(nextCount);
-        setCreditState(recordStudyQuestion());
+        setCreditState(recordStudyQuestion(currentQuestion.id));
       }
       if (sentMode === "voice") window.setTimeout(() => speak(reply, coachMessage.id), 180);
     } catch (error) {
       if (streamId) setMessages((current) => current.filter((message) => message.id !== streamId));
       if (sentMode === "solve" && currentQuestion) {
+        const nextCount = readDailyQuestionCount() + 1;
+        safeStorageSet("neh-daily-question-progress", JSON.stringify({ date: localDateKey(), count: nextCount }));
+        setQuestionsSolved(nextCount);
+        setCreditState(recordStudyQuestion(currentQuestion.id));
         const correct = selectedChoice === currentQuestion.answer;
         const coachMessage: Message = { id: crypto.randomUUID(), role: "coach", text: `${correct ? "Doğru!" : `Doğru cevap ${currentQuestion.answer}.`} ${currentQuestion.explanation}`, time: getTime() };
         setMessages((current) => [...current, coachMessage].slice(-40));
@@ -657,7 +661,7 @@ export default function Home() {
           <div className="topbar-actions"><span className="exam-countdown">LGS’YE <b>{countdown}</b></span><span className="today-date">{getTodayLabel()}</span><button className="icon-button" aria-label="Çalışma yardımı" title="Çalışma yardımı" onClick={() => setShowPageAI((value) => !value)}><Sparkles size={17} /></button><button className="icon-button" aria-label="Bildirimler" onClick={() => toast.info("Bugün 2 yeni çalışma önerin var.")}><Bell size={17} /><i className="notification-dot" /></button><button className="icon-button auth-logout" onClick={() => { void logout().catch((error) => toast.error(`Oturum kapatılamadı: ${error instanceof Error ? error.message : "Firebase bağlantısını kontrol et."}`)); }} aria-label="Oturumu kapat" title={user?.email ?? "Oturumu kapat"}><LogOut size={16} /></button><Avatar /></div>
         </header>
 
-        {activeNav === "Duyurular" ? <AnnouncementsPanel onClose={() => setActiveNav("Ana menü")} /> : activeNav === "Hikaye & Kitaplar" ? <Suspense fallback={<div className="lazy-panel-loading" role="status">Kütüphane açılıyor…</div>}><BookLibrary /></Suspense> : activeNav === "Oyun Alanı" ? <Suspense fallback={<div className="lazy-panel-loading" role="status">Oyun alanı açılıyor…</div>}><GameArena credits={creditState.available} onSpendCredit={() => { const next = spendBreakCredit(); if (!next) return false; setCreditState(next); return true; }} /></Suspense> : <>
+        {activeNav === "Duyurular" ? <AnnouncementsPanel onClose={() => setActiveNav("Ana menü")} /> : activeNav === "Hikaye & Kitaplar" ? <Suspense fallback={<div className="lazy-panel-loading" role="status">Kütüphane açılıyor…</div>}><BookLibrary /></Suspense> : activeNav === "Oyun Alanı" ? <Suspense fallback={<div className="lazy-panel-loading" role="status">Oyun alanı açılıyor…</div>}><GameArena credits={creditState.available} onSpendCredit={() => { const next = spendGameCredits(); if (!next) return false; setCreditState(next); return true; }} /></Suspense> : <>
         <section className="content-wrap">
           <div className="intro-row">
             <div><div className="section-kicker"><span /> GÜNÜN KOKPİTİ</div><h1>{profileName ? `${profileName},` : "Bugün"} <em>ne çalışıyoruz?</em></h1><p>Küçük bir adım, sınav günü büyük fark. Rotanı birlikte kuralım.</p></div>
