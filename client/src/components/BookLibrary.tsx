@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type UIEvent } from "react";
 import { ArrowLeft, BookOpen, Download, ExternalLink, Minus, Moon, Plus, Search, Trash2, WifiOff } from "lucide-react";
 import { BOOK_CATALOG, type BookRecord } from "../data/bookCatalog";
+import { PUBLIC_STORY_CATALOG } from "../data/publicStories";
 import { getStoredBook, listStoredBooks, removeStoredBook, saveBookText, updateStoredBook, type StoredBook, validateTextSource } from "../lib/offlineLibrary";
 import { toast } from "sonner";
 
@@ -33,8 +34,9 @@ export default function BookLibrary() {
   }, [reader?.id, activeBook?.id]);
 
   const savedIds = useMemo(() => new Set(stored.map((book) => book.id)), [stored]);
-  const results = useMemo(() => BOOK_CATALOG.filter((book) => `${book.title} ${book.author}`.toLocaleLowerCase("tr-TR").includes(query.toLocaleLowerCase("tr-TR"))), [query]);
-  const verifiedPublicBookCount = BOOK_CATALOG.filter((book) => book.rights === "public-domain-us-verified").length;
+  const catalog = useMemo(() => [...BOOK_CATALOG, ...PUBLIC_STORY_CATALOG], []);
+  const results = useMemo(() => catalog.filter((book) => `${book.title} ${book.author}`.toLocaleLowerCase("tr-TR").includes(query.toLocaleLowerCase("tr-TR"))), [catalog, query]);
+  const verifiedPublicBookCount = catalog.filter((book) => book.rights === "public-domain-us-verified").length;
 
   const openBook = async (book: BookRecord) => {
     const saved = await getStoredBook(book.id).catch(() => undefined);
@@ -127,13 +129,13 @@ export default function BookLibrary() {
   </section>;
 
   return <section className="library-page">
-    <div className="library-page-head"><div><span className="section-kicker"><span /> HİKÂYE & KİTAP ALANI</span><h1>Okuma molası, çalışma ritmini desteklesin.</h1><p>{BOOK_CATALOG.length} eser kaydı; bunların {verifiedPublicBookCount} tanesi doğrulanmış Project Gutenberg eser sayfasına bağlanır. Çevrimdışı metin ekleme oyun kredilerinden ayrıdır.</p></div><div className="library-count"><BookOpen size={18} /> {stored.length} çevrimdışı kitap</div></div>
-    <div className="library-notice">Yeni eklenen 3 eser Project Gutenberg’de ücretsizdir ve kaynak sayfasında ABD’de kamu malı olarak işaretlenmiştir. Yalnızca orijinal İngilizce eser sayfalarına bağlantı verilir; metin veya çeviri kopyalanmaz. Başka ülkelerdeki telif koşullarını kontrol et.</div>
-    <label className="library-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Kitap veya yazar ara" /></label>
+    <div className="library-page-head"><div><span className="section-kicker"><span /> HİKÂYE & KİTAP ALANI</span><h1>Okuma molası, çalışma ritmini desteklesin.</h1><p>{PUBLIC_STORY_CATALOG.length} ücretsiz hikâye ve {BOOK_CATALOG.filter((book) => book.kind === "book").length} yeni ücretsiz kitap eklendi. Katalogda {catalog.length} eser var; {verifiedPublicBookCount} tanesi doğrulanmış Project Gutenberg eser sayfasına bağlanır.</p></div><div className="library-count"><BookOpen size={18} /> {stored.length} çevrimdışı kitap</div></div>
+    <div className="library-notice">100 hikâye ve 10 yeni kitap Project Gutenberg’de ücretsizdir; kaynak sayfalarında ABD’de kamu malı eser olarak işaretlenmiştir. Yalnızca orijinal İngilizce eser sayfalarına bağlantı verilir; metin veya çeviri kopyalanmaz. Başka ülkelerdeki telif koşullarını kontrol et.</div>
+    <label className="library-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Hikâye, kitap veya yazar ara" /></label>
     <div className="library-grid">{results.map((book) => <article className="library-book-card" key={book.id}>
       <div className="library-book-icon"><BookOpen size={20} /></div>
       <div className="library-book-copy">
-        <span className="library-rights">{book.rights === "public-domain-us-verified" ? "PROJECT GUTENBERG · ABD’DE KAMU MALI" : book.rights === "public-domain-candidate" ? "ESER KAMU MALI OLABİLİR · ÇEVİRİYİ KONTROL ET" : "METİN LİSANSI KONTROLÜ GEREKİYOR"}</span>
+        <span className="library-rights">{book.kind === "story" ? "HİKÂYE · " : "KİTAP · "}{book.rights === "public-domain-us-verified" ? "PROJECT GUTENBERG · ABD’DE KAMU MALI" : book.rights === "public-domain-candidate" ? "ESER KAMU MALI OLABİLİR · ÇEVİRİYİ KONTROL ET" : "METİN LİSANSI KONTROLÜ GEREKİYOR"}</span>
         <h2>{book.title}</h2>
         <p>{book.author}{book.language === "en" ? " · İngilizce orijinal" : ""}</p>
         {book.sourceUrl && <a className="library-card-source" href={book.sourceUrl} target="_blank" rel="noreferrer noopener">Resmî eser sayfasında oku <ExternalLink size={12} /></a>}

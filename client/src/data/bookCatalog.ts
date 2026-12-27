@@ -2,6 +2,7 @@ export type BookRecord = {
   id: string;
   title: string;
   author: string;
+  kind?: "book" | "story";
   rights: "public-domain-candidate" | "rights-review" | "public-domain-us-verified";
   sourceSearch: string;
   language?: string;
@@ -64,4 +65,14 @@ export const BOOK_CATALOG: BookRecord[] = [
   { id: "anne-of-green-gables", title: "Anne of Green Gables", author: "L. M. Montgomery", rights: "public-domain-us-verified", sourceSearch: "Anne of Green Gables L. M. Montgomery", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/45" },
   { id: "a-little-princess", title: "A Little Princess", author: "Frances Hodgson Burnett", rights: "public-domain-us-verified", sourceSearch: "A Little Princess Frances Hodgson Burnett", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/146" },
   { id: "wind-in-the-willows", title: "The Wind in the Willows", author: "Kenneth Grahame", rights: "public-domain-us-verified", sourceSearch: "The Wind in the Willows Kenneth Grahame", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/289" },
+  { id: "just-so-stories", title: "Just So Stories", author: "Rudyard Kipling", kind: "book", rights: "public-domain-us-verified", sourceSearch: "Just So Stories Rudyard Kipling", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/2781" },
+  { id: "happy-prince", title: "The Happy Prince, and Other Tales", author: "Oscar Wilde", kind: "book", rights: "public-domain-us-verified", sourceSearch: "The Happy Prince and Other Tales Oscar Wilde", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/902" },
+  { id: "house-of-pomegranates", title: "A House of Pomegranates", author: "Oscar Wilde", kind: "book", rights: "public-domain-us-verified", sourceSearch: "A House of Pomegranates Oscar Wilde", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/873" },
+  { id: "book-of-dragons", title: "The Book of Dragons", author: "E. Nesbit", kind: "book", rights: "public-domain-us-verified", sourceSearch: "The Book of Dragons E Nesbit", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/23661" },
+  { id: "light-princess", title: "The Light Princess", author: "George MacDonald", kind: "book", rights: "public-domain-us-verified", sourceSearch: "The Light Princess George MacDonald", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/697" },
+  { id: "popular-rhymes", title: "Popular Rhymes and Nursery Tales", author: "J. O. Halliwell-Phillipps", kind: "book", rights: "public-domain-us-verified", sourceSearch: "Popular Rhymes and Nursery Tales", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/35707" },
+  { id: "light-princess-fairy-stories", title: "The Light Princess and Other Fairy Stories", author: "George MacDonald", kind: "book", rights: "public-domain-us-verified", sourceSearch: "The Light Princess and Other Fairy Stories George MacDonald", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/18811" },
+  { id: "dickens-stories-children", title: "Dickens' Stories About Children", author: "Charles Dickens", kind: "book", rights: "public-domain-us-verified", sourceSearch: "Dickens Stories About Children Every Child Can Read", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/32241" },
+  { id: "grannys-wonderful-chair", title: "Granny's Wonderful Chair", author: "Frances Browne", kind: "book", rights: "public-domain-us-verified", sourceSearch: "Granny's Wonderful Chair Frances Browne", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/35820" },
+  { id: "gallery-of-children", title: "A Gallery of Children", author: "A. A. Milne", kind: "book", rights: "public-domain-us-verified", sourceSearch: "A Gallery of Children A A Milne", language: "en", sourceUrl: "https://www.gutenberg.org/ebooks/66092" },
 ];
