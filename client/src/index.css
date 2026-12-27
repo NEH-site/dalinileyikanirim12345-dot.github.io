@@ -1109,8 +1109,21 @@ h1 em { color: var(--cyan); }
 .reader-tools span { font:10px var(--font-mono); }
 .book-reading-progress { max-width:900px; height:3px; margin:0 auto 12px; background:rgba(80,80,80,.15); }
 .book-reading-progress span { display:block; height:100%; background:#31a66d; }
-.book-reader-content { max-width:900px; height:calc(100vh - 235px); overflow:auto; margin:0 auto; padding:16px clamp(14px,5vw,52px) 50px; border:1px solid rgba(100,100,100,.12); border-radius:6px; background:rgba(255,255,255,.32); font-family:Georgia,"Times New Roman",serif; line-height:1.85; white-space:pre-wrap; }
+.book-page-status { max-width:900px; margin:0 auto 8px; color:inherit; opacity:.62; font:10px var(--font-mono); text-align:right; }
+.book-reader-content { max-width:900px; min-height:calc(100vh - 330px); margin:0 auto; padding:clamp(24px,5vw,58px) clamp(20px,6vw,74px); border:1px solid rgba(100,100,100,.18); border-radius:3px 14px 14px 3px; box-shadow:12px 12px 0 rgba(80,80,80,.08), inset 12px 0 20px rgba(80,80,80,.05); background:rgba(255,255,255,.32); font-family:Georgia,"Times New Roman",serif; line-height:1.85; white-space:pre-wrap; }
+.book-reader-content p { margin:0 0 1.2em; }
+.page-turn-next { animation:pageTurnNext .32s ease both; transform-origin:left center; }
+.page-turn-previous { animation:pageTurnPrevious .32s ease both; transform-origin:right center; }
+.book-page-nav { display:flex; justify-content:space-between; gap:12px; max-width:900px; margin:15px auto 0; }
+.book-page-nav button { display:inline-flex; align-items:center; gap:6px; padding:10px 14px; color:inherit; border:1px solid currentColor; border-radius:7px; background:transparent; cursor:pointer; font-size:11px; }
+.book-page-nav button:disabled { opacity:.3; cursor:not-allowed; }
+.book-bibliography { display:grid; gap:7px; max-width:900px; margin:20px auto 0; padding:14px 16px; border:1px solid rgba(100,100,100,.2); border-radius:8px; background:rgba(255,255,255,.2); font-size:11px; line-height:1.55; }
+.book-bibliography strong { font-family:var(--font-mono); letter-spacing:.4px; }
+.book-bibliography p { margin:0; opacity:.75; }
+.book-bibliography a { display:inline-flex; align-items:center; gap:5px; color:inherit; text-underline-offset:3px; }
 .theme-dark .book-reader-content { background:rgba(255,255,255,.035); }
+@keyframes pageTurnNext { from { opacity:.25; transform:perspective(900px) rotateY(-7deg) translateX(12px); } to { opacity:1; transform:perspective(900px) rotateY(0) translateX(0); } }
+@keyframes pageTurnPrevious { from { opacity:.25; transform:perspective(900px) rotateY(7deg) translateX(-12px); } to { opacity:1; transform:perspective(900px) rotateY(0) translateX(0); } }
 .game-rule-banner { color:#a9c3ce; border-color:rgba(23,217,255,.17); background:rgba(23,217,255,.035); }
 .game-rule-banner svg { flex:0 0 auto; color:var(--blue); }
 .game-unlock-card { display:flex; align-items:center; gap:13px; margin:18px 0; padding:15px 17px; color:var(--yellow); border:1px solid rgba(255,209,102,.18); border-radius:10px; background:rgba(255,209,102,.035); }
