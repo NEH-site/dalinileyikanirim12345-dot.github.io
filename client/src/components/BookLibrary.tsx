@@ -12,9 +12,7 @@ function paragraphs(text: string) {
 function textSourceUrl(book: BookRecord) {
   const match = book.sourceUrl?.match(/\/ebooks\/(\d+)$/);
   if (!match) return "";
-  return book.kind === "story"
-    ? `/stories/${match[1]}.txt`
-    : `https://www.gutenberg.org/cache/epub/${match[1]}/pg${match[1]}.txt`;
+  return book.kind === "story" ? `/stories/${match[1]}.txt` : `/books/${match[1]}.txt`;
 }
 
 function bookPages(text: string) {
@@ -38,6 +36,7 @@ export default function BookLibrary() {
   const [query, setQuery] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
   const [readerPage, setReaderPage] = useState(0);
   const [pageDirection, setPageDirection] = useState<"next" | "previous">("next");
@@ -66,6 +65,7 @@ export default function BookLibrary() {
     setActiveBook(book);
     setReader(saved ?? null);
     setSourceUrl("");
+    setLoadError(false);
     setReaderPage(0);
   };
 
@@ -89,8 +89,11 @@ export default function BookLibrary() {
       if (!response.ok) throw new Error(`Kamu malı metin kaynağı yanıt vermedi (${response.status}).`);
       await cacheText(await response.text(), url);
     } catch (error) {
+      setLoadError(true);
       const message = error instanceof Error ? error.message : "Kamu malı metin indirilemedi.";
-      toast.error(message.toLowerCase().includes("failed to fetch") ? "Hikâye metni alınamadı. Sayfayı yenileyip Oku düğmesine tekrar bas." : message);
+      toast.error(message.toLowerCase().includes("failed to fetch") || message.toLowerCase().includes("networkerror")
+        ? "Metin şu anda alınamadı. İnternet bağlantını kontrol edip Tekrar dene düğmesine bas."
+        : message);
     } finally { setBusy(false); }
   };
 
@@ -171,7 +174,7 @@ export default function BookLibrary() {
 
   if (activeBook) return <section className="library-page">
     <div className="library-page-head"><div><span className="section-kicker"><span /> HİKÂYE & KİTAP ALANI</span><h1>{activeBook.title}</h1><p>{activeBook.author}</p></div><button type="button" className="library-back" onClick={() => setActiveBook(null)}><ArrowLeft size={15} /> Kataloğa dön</button></div>
-    <div className="book-import-card"><BookOpen size={22} /><div><h2>Kitap tasarımlı okuma alanı</h2><p>{activeBook.rights === "public-domain-us-verified" && activeBook.sourceUrl ? "Bu doğrulanmış kamu malı eserin metni Project Gutenberg kaynağından cihazına alınır. Sonra önceki ve sonraki sayfa düğmeleriyle okuyabilirsin." : "Yalnızca kullanmaya ve saklamaya yetkili olduğun bir metni indir. Hak incelemesi gereken eserlerde metni kendin içe aktar."}</p><div className="book-import-actions">{activeBook.rights === "public-domain-us-verified" && activeBook.sourceUrl && <button type="button" className="book-primary" onClick={() => void downloadPublicText()} disabled={busy || (activeBook.kind !== "story" && !online)}><Download size={15} />{busy ? "Metin alınıyor…" : "Ücretsiz metni getir ve oku"}</button>}<label className="book-secondary"><input type="file" accept=".txt,text/plain" onChange={(event) => void importText(event)} /> .txt dosyasını içe aktar</label><a href={activeBook.sourceUrl ?? `https://www.gutenberg.org/ebooks/search/?query=${encodeURIComponent(activeBook.sourceSearch)}`} target="_blank" rel="noreferrer noopener"><ExternalLink size={14} /> Kaynak sayfası</a></div><label className="book-source-label">Yetkili düz metin kaynağı<input type="url" value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} placeholder="https://.../kitap.txt" /></label><button type="button" className="book-primary" onClick={() => void downloadFromUrl()} disabled={busy || !online}><Download size={15} /> Kaynak URL’sinden getir</button><div className="book-bibliography"><strong>Kaynakça</strong><p>{activeBook.author}. <em>{activeBook.title}</em>. Project Gutenberg, ücretsiz eser sayfası. ABD kamu malı statüsü ve kullanım koşulları kaynak sayfasında belirtilmiştir.</p><a href="https://www.gutenberg.org/policy/terms_of_use.html" target="_blank" rel="noreferrer noopener">Kullanım koşullarını aç <ExternalLink size={12} /></a></div><small>Otomatik metin alma yalnızca doğrulanmış Project Gutenberg eserlerinde sunulur; metin cihazında IndexedDB ile saklanır.</small></div></div>
+    <div className="book-import-card"><BookOpen size={22} /><div><h2>Kitap tasarımlı okuma alanı</h2><p>{activeBook.rights === "public-domain-us-verified" && activeBook.sourceUrl ? "Bu doğrulanmış kamu malı eserin metni cihazındaki yerel dosyadan alınır. Sonra önceki ve sonraki sayfa düğmeleriyle okuyabilirsin." : "Yalnızca kullanmaya ve saklamaya yetkili olduğun bir metni indir. Hak incelemesi gereken eserlerde metni kendin içe aktar."}</p><div className="book-import-actions">{activeBook.rights === "public-domain-us-verified" && activeBook.sourceUrl && <button type="button" className="book-primary" onClick={() => void downloadPublicText()} disabled={busy || (activeBook.kind !== "story" && !online)}><Download size={15} />{busy ? "Metin alınıyor…" : loadError ? "Tekrar dene" : "Ücretsiz metni getir ve oku"}</button>}<label className="book-secondary"><input type="file" accept=".txt,text/plain" onChange={(event) => void importText(event)} /> .txt dosyasını içe aktar</label><a href={activeBook.sourceUrl ?? `https://www.gutenberg.org/ebooks/search/?query=${encodeURIComponent(activeBook.sourceSearch)}`} target="_blank" rel="noreferrer noopener"><ExternalLink size={14} /> Kaynak sayfası</a></div><label className="book-source-label">Yetkili düz metin kaynağı<input type="url" value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} placeholder="https://.../kitap.txt" /></label><button type="button" className="book-primary" onClick={() => void downloadFromUrl()} disabled={busy || !online}><Download size={15} /> Kaynak URL’sinden getir</button><div className="book-bibliography"><strong>Kaynakça</strong><p>{activeBook.author}. <em>{activeBook.title}</em>. Project Gutenberg, ücretsiz eser sayfası. ABD kamu malı statüsü ve kullanım koşulları kaynak sayfasında belirtilmiştir.</p><a href="https://www.gutenberg.org/policy/terms_of_use.html" target="_blank" rel="noreferrer noopener">Kullanım koşullarını aç <ExternalLink size={12} /></a></div><small>Otomatik metin alma yalnızca doğrulanmış Project Gutenberg eserlerinde sunulur; metin cihazında IndexedDB ile saklanır.</small></div></div>
   </section>;
 
   return <section className="library-page">
