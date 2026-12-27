@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { BookOpenCheck, Check, ClipboardList, Clock3, FlaskConical, RotateCcw, Target, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 
-type StudyToolsProps = { onClose: () => void };
+export type StudyToolsTab = "pomodoro" | "calculator" | "tasks" | "exam" | "lab";
+type StudyToolsProps = { onClose: () => void; initialTab?: StudyToolsTab };
 type Subject = { name: string; max: number; correct: number; wrong: number; group: "Sözel" | "Sayısal" };
 const subjectNames = ["Matematik", "Fen Bilimleri", "Türkçe", "T.C. İnkılap Tarihi", "Din Kültürü", "İngilizce"];
 const examSubjects: Subject[] = [
@@ -15,8 +16,8 @@ const examSubjects: Subject[] = [
   { name: "Fen Bilimleri", max: 20, correct: 0, wrong: 0, group: "Sayısal" },
 ];
 
-export default function StudyTools({ onClose }: StudyToolsProps) {
-  const [tab, setTab] = useState<"pomodoro" | "calculator" | "tasks" | "exam" | "lab">("pomodoro");
+export default function StudyTools({ onClose, initialTab = "pomodoro" }: StudyToolsProps) {
+  const [tab, setTab] = useState<StudyToolsTab>(initialTab);
   const [duration, setDuration] = useState(25);
   const [seconds, setSeconds] = useState(25 * 60);
   const [running, setRunning] = useState(false);

@@ -4,7 +4,7 @@ import { browserLocalPersistence, indexedDBLocalPersistence, onAuthStateChanged,
 import { auth } from "@/lib/firebase";
 import { ensureLeaderboardProfile } from "@/lib/leaderboard";
 
-type AuthContextValue = { user: User | null; loading: boolean; offlineGuest: boolean; enterOfflineGuest: () => void; logout: () => Promise<void> };
+type AuthContextValue = { user: User | null; loading: boolean; offlineGuest: boolean; offlineGuestName: string; enterOfflineGuest: () => void; logout: () => Promise<void> };
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -12,6 +12,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [offlineGuest, setOfflineGuest] = useState(() => {
     try { return safeGetLocalStorage("neh-offline-guest") === "true"; } catch { return false; }
+  });
+  const [offlineGuestName, setOfflineGuestName] = useState(() => {
+    try { return safeGetLocalStorage("neh-offline-guest-name") || ""; } catch { return ""; }
   });
 
   useEffect(() => {
@@ -34,8 +37,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Firebase ağ erişimi yoksa uygulama sonsuza kadar giriş ekranında beklemesin.
           console.warn("[Firebase Auth] bağlantı kurulamadı; çevrimdışı öğrenci modu açıldı.", error);
           setUser(null);
+          const name = offlineGuestName || `Misafir-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+          setOfflineGuestName(name);
           setOfflineGuest(true);
-          try { safeSetLocalStorage("neh-offline-guest", "true"); } catch { /* Storage may be unavailable. */ }
+          try {
+            safeSetLocalStorage("neh-offline-guest", "true");
+            safeSetLocalStorage("neh-offline-guest-name", name);
+          } catch { /* Storage may be unavailable. */ }
           setLoading(false);
         });
       });
@@ -46,15 +54,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const enterOfflineGuest = useCallback(() => {
-    try { safeSetLocalStorage("neh-offline-guest", "true"); } catch { /* Current session can still enter guest mode. */ }
+    const name = offlineGuestName || `Misafir-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    try {
+      safeSetLocalStorage("neh-offline-guest", "true");
+      safeSetLocalStorage("neh-offline-guest-name", name);
+    } catch { /* Current session can still enter guest mode. */ }
+    setOfflineGuestName(name);
     setOfflineGuest(true);
-  }, []);
+  }, [offlineGuestName]);
   const logout = useCallback(async () => {
     try { safeRemoveLocalStorage("neh-offline-guest"); } catch { /* Sign-out should still proceed. */ }
     setOfflineGuest(false);
     await signOut(auth);
   }, []);
-  const value = useMemo(() => ({ user, loading, offlineGuest, enterOfflineGuest, logout }), [user, loading, offlineGuest, enterOfflineGuest, logout]);
+  const value = useMemo(() => ({ user, loading, offlineGuest, offlineGuestName, enterOfflineGuest, logout }), [user, loading, offlineGuest, offlineGuestName, enterOfflineGuest, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

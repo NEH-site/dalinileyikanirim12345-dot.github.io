@@ -78,7 +78,7 @@ export default function ModelPicker({ context = "Yapay öğretmen", preferredMod
           <span className="eyebrow">{context.toLocaleUpperCase("tr")} / CİHAZDA ÇALIŞAN YAPAY ZEKA</span>
           <DialogTitle className="model-dialog-title">Hangi yapay zekayla çalışalım?</DialogTitle>
           <DialogDescription className="model-dialog-desc">
-            İndirme isteğe bağlıdır. Seçtiğin model bir kez indirilir, tarayıcında saklanır. Sonra soru yeri, Mega Akademi, yapay öğretmen ve koç bu modelle internete soru göndermeden çalışır.
+            İndirme isteğe bağlıdır. Seçtiğin model bir kez indirilir, tarayıcında saklanır. Sonra soru alanı, Dershane, yapay öğretmen ve koç bu modelle internete soru göndermeden çalışır.
           </DialogDescription>
         </div>
 

@@ -364,8 +364,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
         {mode === "login" && authMethod === "email" && <button type="button" className="auth-reset" onClick={resetPassword} disabled={busy}>Şifremi unuttum</button>}
         {!isStaffLogin && <div className="auth-switch"><span>{mode === "login" ? "Hesabın yok mu?" : "Zaten hesabın var mı?"}</span><button type="button" onClick={switchMode}>{mode === "login" ? "Ücretsiz hesap oluştur" : "Giriş yap"}</button></div>}
-        {!isStaffLogin && <button type="button" className="auth-offline-guest" onClick={enterOfflineGuest}>Hesapsız, cihazda çevrimdışı devam et</button>}
-        {!isStaffLogin && <p className="auth-offline-note">200 hazır soru ve yerel çalışma araçları açılır. Misafir ilerlemesi bu cihazda kalır; Firebase hesabına eşitlenmez.</p>}
+        {!isStaffLogin && <button type="button" className="auth-offline-guest" onClick={enterOfflineGuest}>Rastgele misafir adıyla çevrimdışı gir</button>}
+        {!isStaffLogin && <p className="auth-offline-note">Cihazında rastgele bir misafir adı oluşturulur. Soru alanı ve yerel araçlar açılır; duyurular, topluluk ve liderlik çevrimdışında kapalıdır.</p>}
         <div className="auth-security"><ShieldCheck size={16} /><span>Şifren uygulamada saklanmaz.<br /><small>Oturum doğrulaması Firebase tarafından yapılır.</small></span></div>
         {isWebDistribution() && <div className="platform-download-card">
           <span className="platform-download-kicker">WEB SÜRÜMÜ / DAHA HAFİF DENEYİM</span>

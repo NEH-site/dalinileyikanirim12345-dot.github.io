@@ -6,9 +6,11 @@ import {
   BookOpen,
   Check,
   ChevronRight,
+  ClipboardList,
   Clock3,
   Download,
   Flame,
+  FlaskConical,
   Gamepad2,
   Image as ImageIcon,
   LayoutDashboard,
@@ -18,9 +20,11 @@ import {
   Maximize2,
   Minimize2,
   Menu,
+  Map,
   Mic,
   MoreHorizontal,
   Pause,
+  PenLine,
   Play,
   Plus,
   Search,
@@ -58,6 +62,7 @@ const ErrorResearchPanel = lazy(() => import("../components/ErrorResearchPanel")
 const Final20Panel = lazy(() => import("../components/Final20Panel"));
 const BookLibrary = lazy(() => import("../components/BookLibrary"));
 const GameArena = lazy(() => import("../components/GameArena"));
+const StudyMapPanel = lazy(() => import("../components/StudyMapPanel"));
 
  type Mode = "text" | "voice" | "image" | "gif" | "video" | "solve";
  type Message = {
@@ -254,7 +259,7 @@ function Avatar({ small = false }: { small?: boolean }) {
 }
 
 export default function Home() {
-  const { user, offlineGuest, logout } = useAuth();
+  const { user, offlineGuest, offlineGuestName, logout } = useAuth();
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [memoryNow, setMemoryNow] = useState(Date.now());
   const [memoryNotice, setMemoryNotice] = useState("");
@@ -275,6 +280,7 @@ export default function Home() {
   const [isQuestionLoading, setIsQuestionLoading] = useState(false);
   const [aiState, setAiState] = useState(getLocalAiState);
   const [offlineMode, setOfflineMode] = useState(() => safeStorageGet("neh-offline-mode") === "true" || (typeof navigator !== "undefined" && !navigator.onLine));
+  const [browserOnline, setBrowserOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
   const [offlineQuestionPack, setOfflineQuestionPack] = useState(hasOfflineQuestionPack);
   const [dailyGoal, setDailyGoal] = useState(readDailyGoal);
   const [questionsSolved, setQuestionsSolved] = useState(readDailyQuestionCount);
@@ -293,11 +299,14 @@ export default function Home() {
   const [showErrorResearch, setShowErrorResearch] = useState(false);
   const [showFinal20, setShowFinal20] = useState(false);
   const [studentPanel, setStudentPanel] = useState<"Hedefim" | "Deneme analizleri" | null>(null);
+  const [studyToolsTab, setStudyToolsTab] = useState<"pomodoro" | "calculator" | "tasks" | "exam" | "lab">("pomodoro");
+  const [studyMapTab, setStudyMapTab] = useState<"board" | "map" | "history">("board");
+  const [showMapPanel, setShowMapPanel] = useState(false);
   const recognitionRef = useRef<any>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const questionRequestRef = useRef(0);
   const availableTopics = (subjectFilter === "Tümü" ? Object.values(topicCatalog).flat() : topicCatalog[subjectFilter] ?? []).sort((a, b) => a.localeCompare(b, "tr"));
-  const profileFullName = user?.displayName?.trim() || [profileName, profileLastName].filter(Boolean).join(" ");
+  const profileFullName = user?.displayName?.trim() || (offlineGuest ? offlineGuestName : "") || [profileName, profileLastName].filter(Boolean).join(" ");
   const dailyProgress = Math.min(100, Math.round((questionsSolved / dailyGoal) * 100));
   const downloadedModelProgress = aiState.totalBytes && aiState.downloadedBytes !== undefined ? Math.min(100, Math.floor(aiState.downloadedBytes / aiState.totalBytes * 10_000) / 100) : undefined;
 
@@ -306,6 +315,18 @@ export default function Home() {
   }, [messages, isSending, streamingMessageId]);
 
   useEffect(() => subscribeLocalAi(setAiState), []);
+
+  useEffect(() => {
+    const online = () => setBrowserOnline(true);
+    const offline = () => setBrowserOnline(false);
+    window.addEventListener("online", online);
+    window.addEventListener("offline", offline);
+    return () => { window.removeEventListener("online", online); window.removeEventListener("offline", offline); };
+  }, []);
+
+  useEffect(() => {
+    if ((offlineGuest || !browserOnline) && activeNav === "Duyurular") setActiveNav("Ana menü");
+  }, [activeNav, browserOnline, offlineGuest]);
 
   useEffect(() => {
     setMessages((current) => {
@@ -616,16 +637,23 @@ export default function Home() {
             { label: "Hedefim", icon: Target },
             { label: "Deneme analizleri", icon: BarChart3 },
             { label: "Çalışma araçları", icon: Clock3 },
-            { label: "Mega Akademi", icon: Sparkles },
+            { label: "Deneme merkezi", icon: ClipboardList },
+            { label: "Fen laboratuvarı", icon: FlaskConical },
+            { label: "Dershane", icon: Sparkles },
             { label: "Soru alanı", icon: ListChecks },
+            { label: "İngilizce", icon: ListChecks },
+            { label: "Din Kültürü", icon: ListChecks },
+            { label: "Beyaz tahta", icon: PenLine },
+            { label: "Haritalar", icon: Map },
+            { label: "Tarih haritaları", icon: Map },
             { label: "Oyun Alanı", icon: Gamepad2 },
             { label: "Hikaye & Kitaplar", icon: BookOpen },
           ].map(({ label, icon: Icon }) => (
-            <button key={label} className={`nav-item ${activeNav === label ? "active" : ""}`} onClick={() => { if (label === "Hedefim" || label === "Deneme analizleri") setStudentPanel(label); if (label === "Mega Akademi") setShowMega(true); if (label === "Soru alanı") document.getElementById("question-area")?.scrollIntoView({ behavior: "smooth", block: "start" }); setActiveNav(label); setIsSidebarOpen(false); }}>
+            <button key={label} className={`nav-item ${activeNav === label ? "active" : ""}`} onClick={() => { if (label === "Hedefim" || label === "Deneme analizleri") setStudentPanel(label); if (label === "Dershane") setShowMega(true); if (label === "Deneme merkezi") setStudyToolsTab("exam"); if (label === "Fen laboratuvarı") setStudyToolsTab("lab"); if (label === "Beyaz tahta") { setStudyMapTab("board"); setShowMapPanel(true); } if (label === "Haritalar") { setStudyMapTab("map"); setShowMapPanel(true); } if (label === "Tarih haritaları") { setStudyMapTab("history"); setShowMapPanel(true); } if (label === "İngilizce" || label === "Din Kültürü") { setSubjectFilter(label); document.getElementById("question-area")?.scrollIntoView({ behavior: "smooth", block: "start" }); } if (label === "Soru alanı") document.getElementById("question-area")?.scrollIntoView({ behavior: "smooth", block: "start" }); setActiveNav(label); setIsSidebarOpen(false); }}>
               <Icon size={17} /><span>{label}</span>{activeNav === label && <ChevronRight size={14} className="nav-arrow" />}
             </button>
           ))}
-          {isWebDistribution() && <button className={`nav-item ${activeNav === "Duyurular" ? "active" : ""}`} type="button" onClick={() => { setActiveNav("Duyurular"); setIsSidebarOpen(false); }}>
+          {isWebDistribution() && !offlineGuest && browserOnline && <button className={`nav-item ${activeNav === "Duyurular" ? "active" : ""}`} type="button" onClick={() => { setActiveNav("Duyurular"); setIsSidebarOpen(false); }}>
             <Megaphone size={17} /><span>Duyurular</span><ChevronRight size={14} className="nav-arrow" />
           </button>}
           <div className="nav-caption nav-caption-spaced">EK ÇALIŞMA ARAÇLARI</div>
@@ -661,7 +689,7 @@ export default function Home() {
           <div className="topbar-actions"><span className="exam-countdown">LGS’YE <b>{countdown}</b></span><span className="today-date">{getTodayLabel()}</span><button className="icon-button" aria-label="Çalışma yardımı" title="Çalışma yardımı" onClick={() => setShowPageAI((value) => !value)}><Sparkles size={17} /></button><button className="icon-button" aria-label="Bildirimler" onClick={() => toast.info("Bugün 2 yeni çalışma önerin var.")}><Bell size={17} /><i className="notification-dot" /></button><button className="icon-button auth-logout" onClick={() => { void logout().catch((error) => toast.error(`Oturum kapatılamadı: ${error instanceof Error ? error.message : "Firebase bağlantısını kontrol et."}`)); }} aria-label="Oturumu kapat" title={user?.email ?? "Oturumu kapat"}><LogOut size={16} /></button><Avatar /></div>
         </header>
 
-        {activeNav === "Duyurular" ? <AnnouncementsPanel onClose={() => setActiveNav("Ana menü")} /> : activeNav === "Hikaye & Kitaplar" ? <Suspense fallback={<div className="lazy-panel-loading" role="status">Kütüphane açılıyor…</div>}><BookLibrary /></Suspense> : activeNav === "Oyun Alanı" ? <Suspense fallback={<div className="lazy-panel-loading" role="status">Oyun alanı açılıyor…</div>}><GameArena credits={creditState.available} onSpendCredit={() => { const next = spendGameCredits(); if (!next) return false; setCreditState(next); return true; }} /></Suspense> : <>
+        {activeNav === "Duyurular" && !offlineGuest && browserOnline ? <AnnouncementsPanel onClose={() => setActiveNav("Ana menü")} /> : activeNav === "Hikaye & Kitaplar" ? <Suspense fallback={<div className="lazy-panel-loading" role="status">Kütüphane açılıyor…</div>}><BookLibrary /></Suspense> : activeNav === "Oyun Alanı" ? <Suspense fallback={<div className="lazy-panel-loading" role="status">Oyun alanı açılıyor…</div>}><GameArena credits={creditState.available} onSpendCredit={() => { const next = spendGameCredits(); if (!next) return false; setCreditState(next); return true; }} /></Suspense> : <>
         <section className="content-wrap">
           <div className="intro-row">
             <div><div className="section-kicker"><span /> GÜNÜN KOKPİTİ</div><h1>{profileName ? `${profileName},` : "Bugün"} <em>ne çalışıyoruz?</em></h1><p>Küçük bir adım, sınav günü büyük fark. Rotanı birlikte kuralım.</p></div>
@@ -677,7 +705,7 @@ export default function Home() {
           <DailyRoutines onProgress={(completed, total, percent) => setRoutineStats({ completed, total, percent })} />
 
           <section className="qwen-home-card" aria-label="Qwen3 yerel yapay zeka kurulumu">
-            <div className="qwen-home-copy"><span className="section-kicker"><span /> CİHAZINDA ÇALIŞIR · QWEN3 İSTEĞE BAĞLI</span><h2>Yapay Öğretmen, Soru Alanı ve Mega Akademi için Qwen3</h2><p>İlk girişte en hafif model otomatik hazırlanmaya çalışır; bağlantı yoksa temel algoritma yanıtları kullanılabilir. Daha iyi ortak model olan Qwen3’ü bir kez indirip bu üç alanda kullanabilirsin. WebGPU destekli cihazlarda yaklaşık 335 MB; Qwen3 indirmesi düğmeye basınca başlar.</p></div>
+            <div className="qwen-home-copy"><span className="section-kicker"><span /> CİHAZINDA ÇALIŞIR · QWEN3 İSTEĞE BAĞLI</span><h2>Yapay Öğretmen, Soru Alanı ve Dershane için Qwen3</h2><p>İlk girişte en hafif model otomatik hazırlanmaya çalışır; bağlantı yoksa temel algoritma yanıtları kullanılabilir. Daha iyi ortak model olan Qwen3’ü bir kez indirip bu üç alanda kullanabilirsin. WebGPU destekli cihazlarda yaklaşık 335 MB; Qwen3 indirmesi düğmeye basınca başlar.</p></div>
             <ModelPicker context="Qwen3 · ortak yerel AI" preferredModelId="qwen3-0.6b" allowedModelIds={["qwen3-0.6b"]} />
           </section>
 
@@ -736,8 +764,8 @@ export default function Home() {
 
           <section className="academy-launch-card" aria-labelledby="academy-launch-title">
             <div className="academy-launch-icon"><BookOpen size={20} /></div>
-            <div className="academy-launch-copy"><span className="eyebrow">MEGA AKADEMİ / DERS AKIŞI</span><h2 id="academy-launch-title">Konuyu öğren, örneği incele, mini testle pekiştir.</h2><p>Ders ve ünite seç; konu özeti ile başla, çözülmüş örneği gör ve hazır olduğunda mini testi kendin kontrol et.</p><div className="academy-steps"><span>01 · Konu özeti</span><span>02 · Örnek çözüm</span><span>03 · Mini test</span></div></div>
-            <button type="button" className="academy-open-button" onClick={() => { setShowMega(true); setActiveNav("Mega Akademi"); }}><Sparkles size={15} /> Akademiyi aç <ArrowUpRight size={15} /></button>
+            <div className="academy-launch-copy"><span className="eyebrow">DERSHANE / DERS AKIŞI</span><h2 id="academy-launch-title">Konuyu öğren, örneği incele, mini testle pekiştir.</h2><p>Ders ve ünite seç; konu özeti ile başla, çözülmüş örneği gör ve hazır olduğunda mini testi kendin kontrol et.</p><div className="academy-steps"><span>01 · Konu özeti</span><span>02 · Örnek çözüm</span><span>03 · Mini test</span></div></div>
+            <button type="button" className="academy-open-button" onClick={() => { setShowMega(true); setActiveNav("Dershane"); }}><Sparkles size={15} /> Akademiyi aç <ArrowUpRight size={15} /></button>
           </section>
           <Suspense fallback={<div className="question-area-loading" role="status">Soru alanı açılıyor…</div>}><QuestionArea offlineMode={offlineMode} onQuestionAnswered={recordQuestionAnswer} /></Suspense>
 
@@ -761,9 +789,10 @@ export default function Home() {
         </>}
       </main>
       <Suspense fallback={<div className="lazy-panel-loading" role="status">Bölüm açılıyor…</div>}>
-        {activeNav === "Çalışma araçları" && <StudyTools onClose={() => setActiveNav("Ana menü")} />}
+        {(activeNav === "Çalışma araçları" || activeNav === "Deneme merkezi" || activeNav === "Fen laboratuvarı") && <StudyTools initialTab={activeNav === "Deneme merkezi" ? "exam" : activeNav === "Fen laboratuvarı" ? "lab" : studyToolsTab} onClose={() => setActiveNav("Ana menü")} />}
         {studentPanel && <StudentPanels page={studentPanel} onClose={() => { setStudentPanel(null); setActiveNav("Ana menü"); }} />}
         {showMega && <MegaLearningHub onClose={() => { setShowMega(false); setActiveNav("Ana menü"); }} />}
+        {showMapPanel && <StudyMapPanel initialTab={studyMapTab} onClose={() => { setShowMapPanel(false); setActiveNav("Ana menü"); }} />}
         {showErrorResearch && <ErrorResearchPanel onClose={() => { setShowErrorResearch(false); setActiveNav("Ana menü"); }} />}
         {showFinal20 && <Final20Panel onClose={() => { setShowFinal20(false); setActiveNav("Ana menü"); }} onPrompt={(prompt) => { setShowFinal20(false); setActiveNav("Ana menü"); handleQuickAction(prompt); }} />}
         {showPageAI && <PageAI page={activeNav} onClose={() => setShowPageAI(false)} />}

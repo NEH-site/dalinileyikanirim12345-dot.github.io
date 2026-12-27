@@ -95,7 +95,8 @@ service cloud.firestore {
     }
 
     match /announcements/{announcementId} {
-      allow read: if true;
+      // Duyurular çevrimdışı/rastgele misafir moduna değil, doğrulanmış hesaplara aittir.
+      allow read: if signedIn();
 
       allow create: if signedIn() &&
         request.resource.data.keys().hasOnly(['text', 'image', 'authorId', 'authorName', 'createdAt', 'cat', 'pinned', 'poll', 'eventDate', 'file', 'link', 'quiz', 'disc', 'urgent']) &&

@@ -136,16 +136,16 @@ export default function MegaLearningHub({ onClose }: Props) {
   };
 
   return (
-    <div className="academy-overlay" role="dialog" aria-modal="true" aria-label="Mega Akademi">
+    <div className="academy-overlay" role="dialog" aria-modal="true" aria-label="Dershane">
       <section className="academy-panel">
         <header className="academy-header">
           <div>
-            <span className="academy-eyebrow">MEGA AKADEMİ</span>
+            <span className="academy-eyebrow">DERSHANE</span>
             <h2>Konu konu öğren</h2>
             <p>Şu an 8. sınıf LGS konuları açık. Önce konuyu gözden geçir, örneği incele ve mini testte kendini dene. 7. sınıf içerikleri sonraki sürümde.</p>
           </div>
           <div className="academy-header-tools">
-            <ModelPicker context="Mega Akademi" />
+            <ModelPicker context="Dershane" />
             <button className="academy-close" type="button" onClick={onClose} aria-label="Kapat"><X size={19} /></button>
           </div>
         </header>
