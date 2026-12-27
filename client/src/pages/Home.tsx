@@ -9,6 +9,7 @@ import {
   Clock3,
   Download,
   Flame,
+  Gamepad2,
   Image as ImageIcon,
   LayoutDashboard,
   ListChecks,
@@ -46,6 +47,7 @@ import { isWebDistribution } from "../lib/platform";
 import { useAuth } from "../contexts/AuthContext";
 import { addLeaderboardPoints, pointsForDifficulty } from "../lib/leaderboard";
 import { removeExpiredMessages, secondsUntilExpiry } from "../lib/transientChatMemory";
+import { getCreditState, recordStudyQuestion, spendBreakCredit } from "../lib/studyCredits";
 const CommunityPromotion = lazy(() => import("../components/CommunityPromotion"));
 const StudyTools = lazy(() => import("../components/StudyTools"));
 const StudentPanels = lazy(() => import("../components/StudentPanels"));
@@ -54,6 +56,8 @@ const QuestionArea = lazy(() => import("../components/QuestionArea"));
 const PageAI = lazy(() => import("../components/PageAI"));
 const ErrorResearchPanel = lazy(() => import("../components/ErrorResearchPanel"));
 const Final20Panel = lazy(() => import("../components/Final20Panel"));
+const BookLibrary = lazy(() => import("../components/BookLibrary"));
+const GameArena = lazy(() => import("../components/GameArena"));
 
  type Mode = "text" | "voice" | "image" | "gif" | "video" | "solve";
  type Message = {
@@ -80,7 +84,7 @@ const modes: Array<{ id: Mode; label: string; icon: typeof Send }> = [
 const bundledModel = Boolean(import.meta.env.VITE_BUNDLED_MODEL_URL);
 const localModelName = "Yapay Öğretmen 0.5";
 const localModelDownloadHint = bundledModel ? "paketli uygulamada Yapay Öğretmen 0.5 cihazla birlikte gelir" : "yapay zeka için soldaki menüden Qwen3 veya başka bir model seçip indirebilirsin";
-const CHAT_MEMORY_TTL_MS = 60 * 60 * 1000;
+const CHAT_MEMORY_TTL_MS = 30 * 1000;
 
 const gifCatalog = [
   { id: "laugh", title: "Kahkaha", label: "HAHA TAM BENLİK", tone: "yellow", tags: "kahkaha gülmek komik", src: publicAsset("gifs/laughing-cat.gif") },
@@ -274,6 +278,7 @@ export default function Home() {
   const [offlineQuestionPack, setOfflineQuestionPack] = useState(hasOfflineQuestionPack);
   const [dailyGoal, setDailyGoal] = useState(readDailyGoal);
   const [questionsSolved, setQuestionsSolved] = useState(readDailyQuestionCount);
+  const [creditState, setCreditState] = useState(getCreditState);
   const [routineStats, setRoutineStats] = useState({ completed: 0, total: 4, percent: 0 });
   const [subjectFilter, setSubjectFilter] = useState("Tümü");
   const [topicFilter, setTopicFilter] = useState("Tümü");
@@ -331,7 +336,7 @@ export default function Home() {
     if (isSending || streamingMessageId) return;
     if (!messages.some((message) => message.expiresAt && message.expiresAt <= memoryNow)) return;
     setMessages((current) => removeExpiredMessages(current, Date.now()));
-    setMemoryNotice("1 saatlik geçici bellek süresi doldu; sohbet temizlendi.");
+      setMemoryNotice("30 saniyelik geçici bellek süresi doldu; sohbet temizlendi.");
     if (memoryNoticeTimer.current !== null) window.clearTimeout(memoryNoticeTimer.current);
     memoryNoticeTimer.current = window.setTimeout(() => setMemoryNotice(""), 4000);
   }, [memoryNow, messages, isSending, streamingMessageId]);
@@ -398,6 +403,7 @@ export default function Home() {
     const nextCount = readDailyQuestionCount() + 1;
     safeStorageSet("neh-daily-question-progress", JSON.stringify({ date: localDateKey(), count: nextCount }));
     setQuestionsSolved(nextCount);
+    setCreditState(recordStudyQuestion());
     if (!correct || !user) return;
     const points = pointsForDifficulty(question.difficulty);
     void addLeaderboardPoints(user, points)
@@ -516,6 +522,7 @@ export default function Home() {
         const nextCount = readDailyQuestionCount() + 1;
         safeStorageSet("neh-daily-question-progress", JSON.stringify({ date: localDateKey(), count: nextCount }));
         setQuestionsSolved(nextCount);
+        setCreditState(recordStudyQuestion());
       }
       if (sentMode === "voice") window.setTimeout(() => speak(reply, coachMessage.id), 180);
     } catch (error) {
@@ -607,6 +614,8 @@ export default function Home() {
             { label: "Çalışma araçları", icon: Clock3 },
             { label: "Mega Akademi", icon: Sparkles },
             { label: "Soru alanı", icon: ListChecks },
+            { label: "Oyun Alanı", icon: Gamepad2 },
+            { label: "Hikaye & Kitaplar", icon: BookOpen },
           ].map(({ label, icon: Icon }) => (
             <button key={label} className={`nav-item ${activeNav === label ? "active" : ""}`} onClick={() => { if (label === "Hedefim" || label === "Deneme analizleri") setStudentPanel(label); if (label === "Mega Akademi") setShowMega(true); if (label === "Soru alanı") document.getElementById("question-area")?.scrollIntoView({ behavior: "smooth", block: "start" }); setActiveNav(label); setIsSidebarOpen(false); }}>
               <Icon size={17} /><span>{label}</span>{activeNav === label && <ChevronRight size={14} className="nav-arrow" />}
@@ -644,11 +653,11 @@ export default function Home() {
       <main className="main-content">
         <header className="topbar">
           <button className="mobile-menu" onClick={() => setIsSidebarOpen(true)} aria-label="Menüyü aç"><Menu size={20} /></button>
-          <div className="crumbs"><span>ÖĞRENCİ HAYATI</span><ChevronRight size={14} /><strong>{activeNav === "Duyurular" ? "DUYURULAR" : "BUGÜN"}</strong></div>
+          <div className="crumbs"><span>ÖĞRENCİ HAYATI</span><ChevronRight size={14} /><strong>{activeNav === "Ana menü" ? "BUGÜN" : activeNav.toLocaleUpperCase("tr-TR")}</strong></div>
           <div className="topbar-actions"><span className="exam-countdown">LGS’YE <b>{countdown}</b></span><span className="today-date">{getTodayLabel()}</span><button className="icon-button" aria-label="Çalışma yardımı" title="Çalışma yardımı" onClick={() => setShowPageAI((value) => !value)}><Sparkles size={17} /></button><button className="icon-button" aria-label="Bildirimler" onClick={() => toast.info("Bugün 2 yeni çalışma önerin var.")}><Bell size={17} /><i className="notification-dot" /></button><button className="icon-button auth-logout" onClick={() => { void logout().catch((error) => toast.error(`Oturum kapatılamadı: ${error instanceof Error ? error.message : "Firebase bağlantısını kontrol et."}`)); }} aria-label="Oturumu kapat" title={user?.email ?? "Oturumu kapat"}><LogOut size={16} /></button><Avatar /></div>
         </header>
 
-        {activeNav === "Duyurular" ? <AnnouncementsPanel onClose={() => setActiveNav("Ana menü")} /> : <>
+        {activeNav === "Duyurular" ? <AnnouncementsPanel onClose={() => setActiveNav("Ana menü")} /> : activeNav === "Hikaye & Kitaplar" ? <Suspense fallback={<div className="lazy-panel-loading" role="status">Kütüphane açılıyor…</div>}><BookLibrary /></Suspense> : activeNav === "Oyun Alanı" ? <Suspense fallback={<div className="lazy-panel-loading" role="status">Oyun alanı açılıyor…</div>}><GameArena credits={creditState.available} onSpendCredit={() => { const next = spendBreakCredit(); if (!next) return false; setCreditState(next); return true; }} /></Suspense> : <>
         <section className="content-wrap">
           <div className="intro-row">
             <div><div className="section-kicker"><span /> GÜNÜN KOKPİTİ</div><h1>{profileName ? `${profileName},` : "Bugün"} <em>ne çalışıyoruz?</em></h1><p>Küçük bir adım, sınav günü büyük fark. Rotanı birlikte kuralım.</p></div>
@@ -670,7 +679,7 @@ export default function Home() {
 
           <div className="workspace-grid">
             <section className={`chat-panel${chatFullscreen ? " chat-panel-fullscreen" : ""}`}>
-              <div className="panel-head"><div className="panel-title"><div className="coach-avatar"><Sparkles size={17} /></div><div><div className="eyebrow">YAPAY ÖĞRETMEN 0.5 · 1 SAAT GEÇİCİ BELLEK</div><h2>LGS çalışma öğretmenin <span className="live-pulse" /></h2></div></div><div className="panel-head-actions"><button className="more-button" type="button" onClick={() => setChatFullscreen((value) => !value)} aria-label={chatFullscreen ? "Tam ekrandan çık" : "Sohbeti tam ekranda aç"} title={chatFullscreen ? "Tam ekrandan çık (Esc)" : "Tam ekran sohbet"}>{chatFullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button><button className="more-button" aria-label="Sohbet seçenekleri"><MoreHorizontal size={19} /></button></div></div>
+              <div className="panel-head"><div className="panel-title"><div className="coach-avatar"><Sparkles size={17} /></div><div><div className="eyebrow">YAPAY ÖĞRETMEN 0.5 · 30 SN GEÇİCİ BELLEK</div><h2>LGS çalışma öğretmenin <span className="live-pulse" /></h2></div></div><div className="panel-head-actions"><button className="more-button" type="button" onClick={() => setChatFullscreen((value) => !value)} aria-label={chatFullscreen ? "Tam ekrandan çık" : "Sohbeti tam ekranda aç"} title={chatFullscreen ? "Tam ekrandan çık (Esc)" : "Tam ekran sohbet"}>{chatFullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button><button className="more-button" aria-label="Sohbet seçenekleri"><MoreHorizontal size={19} /></button></div></div>
               <div className="chat-feed">
                 <div className="day-divider"><span>BUGÜN, {getTodayLabel()}</span></div>
                 {memoryNotice && <div className="memory-expired-notice" role="status" aria-live="polite">{memoryNotice}</div>}
@@ -744,7 +753,7 @@ export default function Home() {
           </div>
         </section>}
         {isWebDistribution() && <Suspense fallback={null}><CommunityPromotion /></Suspense>}
-        <footer className="footer-note"><span>öğrenci hayatı, yanında. <span className="neon-green">Birlikte daha net.</span></span><span>NEH v0.7 <span className="footer-separator">/</span> 8. sınıf LGS • Qwen3 isteğe bağlı • sohbet belleği 1 saat</span></footer>
+        <footer className="footer-note"><span>öğrenci hayatı, yanında. <span className="neon-green">Birlikte daha net.</span></span><span>NEH v0.7 <span className="footer-separator">/</span> 8. sınıf LGS • Qwen3 isteğe bağlı • sohbet belleği 30 sn</span></footer>
         </>}
       </main>
       <Suspense fallback={<div className="lazy-panel-loading" role="status">Bölüm açılıyor…</div>}>
