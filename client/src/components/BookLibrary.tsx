@@ -13,7 +13,7 @@ function textSourceUrl(book: BookRecord) {
   const match = book.sourceUrl?.match(/\/ebooks\/(\d+)$/);
   if (!match) return "";
   return book.kind === "story"
-    ? `${import.meta.env.BASE_URL}stories/${match[1]}.txt`
+    ? `/stories/${match[1]}.txt`
     : `https://www.gutenberg.org/cache/epub/${match[1]}/pg${match[1]}.txt`;
 }
 
@@ -89,7 +89,8 @@ export default function BookLibrary() {
       if (!response.ok) throw new Error(`Kamu malı metin kaynağı yanıt vermedi (${response.status}).`);
       await cacheText(await response.text(), url);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Kamu malı metin indirilemedi.");
+      const message = error instanceof Error ? error.message : "Kamu malı metin indirilemedi.";
+      toast.error(message.toLowerCase().includes("failed to fetch") ? "Hikâye metni alınamadı. Sayfayı yenileyip Oku düğmesine tekrar bas." : message);
     } finally { setBusy(false); }
   };
 
