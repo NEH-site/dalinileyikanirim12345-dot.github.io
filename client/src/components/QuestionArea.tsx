@@ -15,7 +15,7 @@ const subjects = ["Tümü", ...Array.from(new Set(questionBank.map((question) =>
 const difficultyOptions = ["Tümü", "Kolay", "Orta", "Zor"] as const;
 const QUESTION_HISTORY_KEY = "neh-question-history-v07";
 const ONLINE_QUESTION_TIMEOUT_MS = 4_000;
-const QUESTION_GENERATION_TIMEOUT_MS = 6_000;
+const QUESTION_GENERATION_TIMEOUT_MS = 60_000;
 const EXPLANATION_TIMEOUT_MS = 120_000;
 
 function withTimeout<T>(task: Promise<T>, timeoutMs: number, message: string) {
