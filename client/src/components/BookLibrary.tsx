@@ -10,9 +10,9 @@ function paragraphs(text: string) {
 }
 
 function textSourceUrl(book: BookRecord) {
-  const match = book.sourceUrl?.match(/\/ebooks\/(\d+)$/);
+  const match = book.sourceUrl?.match(/\/ebooks\/(\d+)(?:[/?#]|$)/);
   if (!match) return "";
-  return book.kind === "story" ? `/stories/${match[1]}.txt` : `/books/${match[1]}.txt`;
+  return book.kind === "story" ? `./stories/${match[1]}.txt` : `./books/${match[1]}.txt`;
 }
 
 function bookPages(text: string) {
@@ -138,6 +138,8 @@ export default function BookLibrary() {
     if (!saved) return;
     setActiveBook(book);
     setReader(saved);
+    setLoadError(false);
+    setReaderPage(0);
     setSourceUrl("");
   };
 
