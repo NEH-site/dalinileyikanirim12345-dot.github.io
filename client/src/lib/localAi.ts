@@ -240,7 +240,7 @@ async function createCpuRunner(model: LocalModel, totalBytes: number): Promise<R
       const id = crypto.randomUUID();
       return new Promise<string>((resolve, reject) => {
         pending.set(id, { resolve, reject, onText: options.onText });
-        worker.postMessage({ type: "generate", id, messages, maxTokens: Math.min(options.maxTokens ?? 300, 300), temperature: options.temperature ?? 0.6 });
+        worker.postMessage({ type: "generate", id, messages, maxTokens: options.maxTokens ?? 480, temperature: options.temperature ?? 0.6, json: Boolean(options.json) });
       });
     },
     async unload() { worker.terminate(); pending.forEach((job) => job.reject(new Error("Model kapatıldı."))); pending.clear(); },
