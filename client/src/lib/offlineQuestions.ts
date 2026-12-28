@@ -15,7 +15,7 @@ export function hasOfflineQuestionPack() {
 
 export function saveOfflineQuestionPack() {
   const pack = Array.from({ length: OFFLINE_PACK_SIZE }, (_, index) => questionBank[Math.floor(index * questionBank.length / OFFLINE_PACK_SIZE)]);
-  safeSetLocalStorage(PACK_KEY, JSON.stringify(pack));
+  if (!safeSetLocalStorage(PACK_KEY, JSON.stringify(pack))) return 0;
   return pack.length;
 }
 
@@ -36,5 +36,9 @@ export function getOfflineQuestion(subject = "Tümü", topic = "Tümü", difficu
   );
   if (available.length === 0 && (excludeId || excludeIds.length)) return getOfflineQuestion(subject, topic, difficulty);
   if (available.length === 0) available = questionBank.filter((question) => (subject === "Tümü" || question.subject === subject) && (topic === "Tümü" || question.topic === topic) && (difficulty === "Tümü" || question.difficulty === difficulty));
+  if (available.length === 0) {
+    const fallback = questionBank.filter((question) => question.id !== excludeId);
+    available = fallback.length > 0 ? fallback : questionBank;
+  }
   return available[Math.floor(Math.random() * available.length)];
 }
