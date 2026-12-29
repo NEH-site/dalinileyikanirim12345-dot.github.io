@@ -341,3 +341,18 @@ export async function explainLocalQuestion(question: { question?: string; option
   const reply = await complete([{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: prompt }], { maxTokens: 320, temperature: 0.3 });
   return reply || question.explanation;
 }
+export async function translateToTurkish(text: string): Promise<string> {
+  const clipped = text.trim().slice(0, 2600);
+  if (!clipped) return "";
+  return complete(
+    [
+      {
+        role: "system",
+        content:
+          "Sen profesyonel bir çevirmensin. Verilen İngilizce kitap metnini doğal, akıcı ve anlaşılır Türkçeye çevir. Yalnızca Türkçe çeviriyi döndür, açıklama ekleme.",
+      },
+      { role: "user", content: clipped },
+    ],
+    { maxTokens: 700, temperature: 0.2 }
+  );
+}
