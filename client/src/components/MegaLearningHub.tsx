@@ -1,5 +1,5 @@
 import { safeGetLocalStorage, safeSetLocalStorage, safeRemoveLocalStorage } from "../lib/safeStorage";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { questionBank, type Question } from "../data/questionBank";
 import ModelPicker from "./ModelPicker";
@@ -83,7 +83,8 @@ export default function MegaLearningHub({ onClose }: Props) {
   const [selected, setSelected] = useState("");
   const [feedback, setFeedback] = useState<"correct" | "incorrect" | null>(null);
   const [completed, setCompleted] = useState<string[]>(readProgress);
-
+  useEffect(() => { const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); }; window.addEventListener("keydown", onKeyDown); return () => window.removeEventListener("keydown", onKeyDown); }, [onClose]);
+  
   const questions = topics?.get(topic) ?? [];
   const example = questions[0];
   const testQuestion = questions[1] ?? questions[0];
@@ -96,7 +97,7 @@ export default function MegaLearningHub({ onClose }: Props) {
   const changeSubject = (nextSubject: string) => {
     const nextTopics = groups.get(nextSubject);
     setSubject(nextSubject);
-    setTopic(nextTopics ? Array.from(nextTopics.keys())[0] : "");
+    setTopic(nextTopics ? (Array.from(nextTopics.keys())[0] ?? "") : "");
     setStage("summary");
     setSelected("");
     setFeedback(null);
@@ -181,7 +182,7 @@ export default function MegaLearningHub({ onClose }: Props) {
             </nav>
 
             <section className="academy-content" aria-live="polite">
-              {stage === "summary" && example && <>
+              {stage === "summary" && <>
                 <span className="academy-eyebrow">KONU ÖZETİ</span>
                 <h4>{topic} hakkında</h4>
                 <p>{currentSummary}</p>
