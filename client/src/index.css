@@ -1371,3 +1371,11 @@ button, .nav-item, .mode-tab, .tools-tabs button, .library-open, .book-page-nav 
   .exam-optical-heading span { flex-basis: 100%; }
   .exam-optical-heading div { width: 100%; grid-template-columns: repeat(3, 1fr); }
 }
+/* Fix sidebar overlap and dark scrollbar styling */
+.sidebar { display: flex; flex-direction: column; overflow-y: auto; }
+.sidebar-bottom { position: relative; margin-top: auto; flex-shrink: 0; }
+textarea, #coach-composer, .lab-notes { color-scheme: dark; scrollbar-width: thin; scrollbar-color: rgba(99,230,226,.45) #0b1218; }
+textarea::-webkit-scrollbar, #coach-composer::-webkit-scrollbar, .lab-notes::-webkit-scrollbar { width: 8px; height: 8px; }
+textarea::-webkit-scrollbar-track, #coach-composer::-webkit-scrollbar-track, .lab-notes::-webkit-scrollbar-track { background: #0b1218; border-radius: 8px; }
+textarea::-webkit-scrollbar-thumb, #coach-composer::-webkit-scrollbar-thumb, .lab-notes::-webkit-scrollbar-thumb { background: rgba(99,230,226,.45); border-radius: 8px; }
+textarea::-webkit-scrollbar-thumb:hover, #coach-composer::-webkit-scrollbar-thumb:hover, .lab-notes::-webkit-scrollbar-thumb:hover { background: rgba(99,230,226,.72); }
