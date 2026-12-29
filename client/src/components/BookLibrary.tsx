@@ -4,6 +4,7 @@ import { BOOK_CATALOG, type BookRecord } from "../data/bookCatalog";
 import { PUBLIC_STORY_CATALOG } from "../data/publicStories";
 import { getStoredBook, listStoredBooks, saveBookText, updateStoredBook, type StoredBook, validateTextSource } from "../lib/offlineLibrary";
 import { toast } from "sonner";
+import { getLocalAiState, translateToTurkish } from "../lib/localAi";
 
 function paragraphs(text: string) {
   return text.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
@@ -40,6 +41,9 @@ export default function BookLibrary() {
   const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
   const [readerPage, setReaderPage] = useState(0);
   const [pageDirection, setPageDirection] = useState<"next" | "previous">("next");
+  const [translatedPages, setTranslatedPages] = useState<Record<number, string>>({});
+  const [showTurkish, setShowTurkish] = useState(false);
+  const [translating, setTranslating] = useState(false);
 
   const refresh = async () => setStored(await listStoredBooks().catch(() => []));
   useEffect(() => { void refresh(); }, []);
@@ -67,6 +71,7 @@ export default function BookLibrary() {
     setSourceUrl("");
     setLoadError(false);
     setReaderPage(0);
+    setTranslatedPages({}); setShowTurkish(false); setTranslating(false);
   };
 
   const cacheText = async (content: string, source: string) => {
@@ -141,6 +146,7 @@ export default function BookLibrary() {
     setLoadError(false);
     setReaderPage(0);
     setSourceUrl("");
+    setTranslatedPages({}); setShowTurkish(false); setTranslating(false);
   };
 
   const goToPage = (page: number, direction: "next" | "previous") => {
@@ -165,12 +171,32 @@ export default function BookLibrary() {
     void updateStoredBook(activeBook.id, { theme });
   };
 
+  const toggleTurkish = async () => {
+    if (showTurkish) { setShowTurkish(false); return; }
+    if (translatedPages[readerPage]) { setShowTurkish(true); return; }
+    if (getLocalAiState().status !== "ready") {
+      toast.error("Çeviri için önce cihaz içi AI modelini hazırla (SmolLM2 / Qwen3).");
+      return;
+    }
+    setTranslating(true);
+    try {
+      const result = await translateToTurkish(pages[readerPage] ?? "");
+      if (!result.trim()) throw new Error("Çeviri boş döndü.");
+      setTranslatedPages((prev) => ({ ...prev, [readerPage]: result }));
+      setShowTurkish(true);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Sayfa Türkçeye çevrilemedi.");
+    } finally {
+      setTranslating(false);
+    }
+  };
+
   if (reader && activeBook) return <section className={`book-reader theme-${reader.theme}`} aria-label={`${activeBook.title} okuyucu`}>
     <header className="book-reader-head"><button type="button" className="book-back" onClick={() => { setReader(null); setActiveBook(null); void refresh(); }}><ArrowLeft size={16} /> Kütüphaneye dön</button><span className="offline-badge"><WifiOff size={13} /> CİHAZDA HAZIR</span></header>
-    <div className="book-reader-toolbar"><div><h1>{activeBook.title}</h1><p>{activeBook.author} · kaynak metin cihazında saklanıyor</p></div><div className="reader-tools"><button type="button" onClick={() => changeFont(-1)} aria-label="Yazıyı küçült"><Minus size={15} /></button><span>{reader.fontSize}px</span><button type="button" onClick={() => changeFont(1)} aria-label="Yazıyı büyüt"><Plus size={15} /></button><button type="button" onClick={() => changeTheme(reader.theme === "dark" ? "light" : reader.theme === "sepia" ? "dark" : "sepia")} aria-label="Okuma temasını değiştir"><Moon size={15} /></button><button type="button" onClick={() => changeTheme("light")}>Açık</button><button type="button" onClick={() => changeTheme("sepia")}>Sepya</button><button type="button" onClick={() => changeTheme("dark")}>Koyu</button></div></div>
+    <div className="book-reader-toolbar"><div><h1>{activeBook.title}</h1><p>{activeBook.author} · kaynak metin cihazında saklanıyor</p></div><div className="reader-tools"><button type="button" onClick={() => changeFont(-1)} aria-label="Yazıyı küçült"><Minus size={15} /></button><span>{reader.fontSize}px</span><button type="button" onClick={() => changeFont(1)} aria-label="Yazıyı büyüt"><Plus size={15} /></button><button type="button" onClick={() => changeTheme(reader.theme === "dark" ? "light" : reader.theme === "sepia" ? "dark" : "sepia")} aria-label="Okuma temasını değiştir"><Moon size={15} /></button><button type="button" onClick={() => changeTheme("light")}>Açık</button><button type="button" onClick={() => changeTheme("sepia")}>Sepya</button><button type="button" onClick={() => changeTheme("dark")}>Koyu</button><button type="button" onClick={toggleTurkish} disabled={translating}>{translating ? "Çevriliyor..." : showTurkish ? "Orijinal (EN)" : "Türkçeye çevir"}</button></div></div>
     <div className="book-reading-progress"><span style={{ width: `${Math.round(reader.progress * 100)}%` }} /></div>
     <div className="book-page-status">Sayfa {readerPage + 1} / {pages.length}</div>
-    <article className={`book-reader-content page-turn-${pageDirection}`} style={{ fontSize: `${reader.fontSize}px` }}>{paragraphs(pages[readerPage] ?? "").map((paragraph, index) => <p key={`${index}-${paragraph.slice(0, 16)}`}>{paragraph}</p>)}</article>
+    <article className={`book-reader-content page-turn-${pageDirection}`} style={{ fontSize: `${reader.fontSize}px` }}>{paragraphs((showTurkish && translatedPages[readerPage] ? translatedPages[readerPage] : (pages[readerPage] ?? ""))).map((paragraph, index) => <p key={`${index}-${paragraph.slice(0, 16)}`}>{paragraph}</p>)}</article>
     <nav className="book-page-nav" aria-label="Kitap sayfaları"><button type="button" onClick={() => goToPage(readerPage - 1, "previous")} disabled={readerPage === 0}><ChevronLeft size={17} /> Önceki sayfa</button><button type="button" onClick={() => goToPage(readerPage + 1, "next")} disabled={readerPage >= pages.length - 1}>Sonraki sayfa <ChevronRight size={17} /></button></nav>
     <div className="book-bibliography"><strong>Kaynakça ve kullanım notu</strong><p>{activeBook.author}. <em>{activeBook.title}</em>. Project Gutenberg eser sayfası. Kamu malı statüsü Project Gutenberg tarafından ABD hukuku açısından belirtilir; başka ülkelerde telif durumu farklı olabilir.</p><a href={activeBook.sourceUrl} target="_blank" rel="noreferrer noopener">Eser kaynak sayfası <ExternalLink size={12} /></a><a href="https://www.gutenberg.org/policy/terms_of_use.html" target="_blank" rel="noreferrer noopener">Project Gutenberg kullanım koşulları <ExternalLink size={12} /></a></div>
   </section>;
