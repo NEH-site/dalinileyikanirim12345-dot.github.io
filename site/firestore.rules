@@ -1,0 +1,232 @@
+rules_version = '2';
+
+// ============================================================
+// ÖĞRENCİ HAYATI — Firestore güvenlik kuralları
+// Amaç: kullanıcı kendi rütbesini / cezasını / puanını serbestçe
+// DEĞİŞTİREMEZ; puan artışı sınırlıdır; oyun süresi 300 saniyeyi
+// GEÇEMEZ; yazılı sohbet dershanesinde mesajlar arası 5 saniye
+// BEKLENİR. Yayınlama: Firebase Console → Firestore → Rules
+// ya da: firebase deploy --only firestore:rules
+// ============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- yardımcı fonksiyonlar ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+    function uid() {
+      return request.auth.uid;
+    }
+    function isOwner(userId) {
+      return signedIn() && uid() == userId;
+    }
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(uid())).data;
+    }
+    function role() {
+      return userDoc().role;
+    }
+    // Modlama paneli yetkisi: Yüksek Yetki, Yetkili, Admin, Admin Yardımcısı
+    function isModerator() {
+      return signedIn() && role() in ['yuksekYetki', 'yetkili', 'admin', 'adminYardimcisi'];
+    }
+    // Rütbe dağıtma yetkisi: yalnızca Yüksek Yetki ve Admin
+    function isAdmin() {
+      return signedIn() && role() in ['yuksekYetki', 'admin'];
+    }
+    function isStaff() {
+      return signedIn() && (role() in ['idare', 'yuksekYetki', 'admin', 'adminYardimcisi', 'yetkili', 'guvenlik']
+        || role() == 'maviDaire' || role().matches('ogretmen.*'));
+    }
+    function isBanned() {
+      return signedIn() && userDoc().bannedUntil is timestamp && userDoc().bannedUntil > request.time;
+    }
+    function messageGap(roomId) {
+      // Yazılı Sohbet Dershane: 5 saniye bekleme süresi. Diğer alanlar: 2 saniye.
+      return roomId == 'dershane' ? duration.value(5, 's') : duration.value(2, 's');
+    }
+
+    // ============================================================
+    // users/{userId} — profil, puan, kredi, rütbe, ceza
+    // ============================================================
+    function validSelfUpdate() {
+      let b = resource.data;
+      let a = request.resource.data;
+      return a.role == b.role                                   // rütbe DEĞİŞTİRİLEMEZ
+        && a.bannedUntil == b.bannedUntil                       // ceza DEĞİŞTİRİLEMEZ
+        && a.points >= b.points
+        && a.points - b.points <= 25                            // tek yazımda en fazla +25 puan
+        && a.credits >= b.credits
+        && a.credits - b.credits <= 1                           // tek yazımda en fazla +1 kredi
+        && a.credits <= 10                                      // elde tutulacak en fazla kredi
+        && a.dailyCredits <= 6                                  // günde en fazla 6 kredi
+        && (a.dailyDate == b.dailyDate || a.dailyCredits <= 1)  // yeni güne geçişte kredi sıfırlanır
+        && a.studySecondsToday >= 0
+        && a.studySecondsToday <= 86400
+        && a.gameSecondsToday >= 0
+        && a.gameSecondsToday <= 300                            // OYUN SÜRESİ 300 SANİYEYİ GEÇEMEZ
+        && a.name is string && a.name.size() <= 40
+        && (a.lastMessageAt == b.lastMessageAt
+            || (b.lastMessageAt == null && a.lastMessageAt == request.time)
+            || (b.lastMessageAt != null && a.lastMessageAt == request.time
+                && request.time >= b.lastMessageAt + duration.value(5, 's')));
+    }
+    // Yönetici işlemleri: yalnızca ceza (bannedUntil) değişir; puan/kredi/rütbe elle oynanmaz
+    function validModerationUpdate() {
+      let b = resource.data;
+      let a = request.resource.data;
+      return a.points == b.points
+        && a.credits == b.credits
+        && a.role == b.role
+        && a.bannedUntil is timestamp
+        && a.name == b.name;
+    }
+    // Admin rütbe dağıtabilir; puan ve kredi yine değişmez
+    function validAdminGrant() {
+      let b = resource.data;
+      let a = request.resource.data;
+      return a.points == b.points
+        && a.credits == b.credits
+        && a.bannedUntil == b.bannedUntil
+        && a.name == b.name
+        && a.role in ['ogrenci', 'misafir', 'maviDaire', 'idare', 'guvenlik', 'hakim', 'yetkili', 'admin', 'adminYardimcisi', 'yuksekYetki']
+        && a.role != 'yuksekYetki' || role() == 'yuksekYetki';  // Yüksek Yetki yalnızca Yüksek Yetki tarafından verilir
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn();
+
+      allow create: if isOwner(userId)
+        && request.resource.data.role == 'ogrenci'   // yeni hesaplar öğrenci olarak, yetkisiz başlar
+        && request.resource.data.points == 0
+        && request.resource.data.credits == 0
+        && request.resource.data.dailyCredits == 0
+        && request.resource.data.bannedUntil == 0
+        && request.resource.data.gameSecondsToday == 0
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40;
+
+      allow update: if signedIn() && (
+          (isOwner(userId) && !isBanned() && validSelfUpdate())
+          || (isModerator() && !isOwner(userId) && validModerationUpdate())
+          || (isAdmin() && !isOwner(userId) && validAdminGrant())
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // ============================================================
+    // chat/{roomId}/messages/{messageId} — topluluk alanları
+    // ============================================================
+    match /chat/{roomId}/messages/{messageId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && !isBanned()
+        && request.resource.data.uid == uid()
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 500
+        && request.resource.data.sentAt == request.time
+        && request.resource.data.room == roomId
+        && (userDoc().lastMessageAt == null
+            || request.time >= userDoc().lastMessageAt + messageGap(roomId));
+
+      allow update: if isModerator();               // düzenleme sadece yetkili
+      allow delete: if isModerator();               // silme sadece yetkili
+    }
+
+    // ============================================================
+    // announcements/{id} — duyurular (öğretmen / idare / yetkili yazar)
+    // ============================================================
+    match /announcements/{id} {
+      allow read: if signedIn();
+      allow create: if isStaff()
+        && request.resource.data.by == uid()
+        && request.resource.data.title is string && request.resource.data.title.size() <= 90
+        && request.resource.data.body is string && request.resource.data.body.size() <= 300;
+      allow update, delete: if isAdmin() || isModerator();
+    }
+
+    // ============================================================
+    // complaints/{id} — şikâyetler (kırmızı R)
+    // ============================================================
+    match /complaints/{id} {
+      allow read: if isOwner(resource.data.by) || isModerator();
+      allow create: if signedIn()
+        && !isBanned()
+        && request.resource.data.by == uid()
+        && request.resource.data.target is string && request.resource.data.target.size() <= 40
+        && request.resource.data.reason in ['Küfür / hakaret', 'Tehdit veya zorbalık', 'Spam / reklam', 'Ders düzenini bozma', 'Uygunsuz içerik', 'Diğer']
+        && request.resource.data.status == 'İnceleniyor';
+      allow update: if isModerator();               // durum: İnceleniyor → Onaylandı / Reddedildi
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // leaderboard/{userId} — lider tablosu
+    // ============================================================
+    match /leaderboard/{userId} {
+      allow read: if signedIn();
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == uid()
+        && request.resource.data.score == 0
+        && request.resource.data.dailyScore == 0;
+      allow update: if isOwner(userId)
+        && !isBanned()
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.score >= resource.data.score
+        && request.resource.data.score - resource.data.score <= 25   // puan artışı sınırlı
+        && request.resource.data.dailyScore <= 400                   // günlük tavan
+        && (request.resource.data.day == resource.data.day || request.resource.data.dailyScore <= 25);
+      allow delete: if isAdmin();
+    }
+
+    // ============================================================
+    // gameSessions/{userId} — oyun oturumu (en fazla 300 saniye)
+    // ============================================================
+    match /gameSessions/{userId} {
+      allow read: if isOwner(userId) || isModerator();
+      allow create: if isOwner(userId)
+        && !isBanned()
+        && request.resource.data.seconds <= 300
+        && request.resource.data.creditsLeft >= 0;
+      allow update: if isOwner(userId)
+        && !isBanned()
+        && request.resource.data.seconds <= 300
+        && request.resource.data.seconds >= resource.data.seconds   // süre geri alınamaz
+        && request.resource.data.seconds - resource.data.seconds <= 30;
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // mods/{modId} — Mod Shop (yüklemeyi yalnızca admin yapar)
+    // ============================================================
+    match /mods/{modId} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 60;
+      allow delete: if isAdmin();
+    }
+
+    // ============================================================
+    // requests/{id} — yetkili giriş istekleri (izin şifresi 3–5 gün)
+    // ============================================================
+    match /requests/{id} {
+      allow read: if isOwner(resource.data.uid) || isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.uid == uid()
+        && request.resource.data.status == 'İnceleniyor'
+        && request.resource.data.purpose in ['yetkili', 'ogretmen', 'veli', 'ogrenci'];
+      allow update: if isAdmin();   // onay / ret kararı yalnızca admin
+      allow delete: if false;
+    }
+
+    // Diğer bütün yollar kapalıdır (varsayılan olarak reddet)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

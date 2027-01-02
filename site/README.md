@@ -1,0 +1,87 @@
+# Öğrenci Hayatı — Ders Çalışma Merkezi (GitHub Pages sürümü)
+
+Bu klasör, **Öğrenci Hayatı** platformunun GitHub Pages üzerinde derleme gerektirmeden çalışan statik sürümüdür.
+Yayın adresi: **https://neh-site.github.io/dalinileyikanirim12345-dot.github.io/**
+
+## Ne içeriyor?
+
+| Dosya | Açıklama |
+|---|---|
+| `index.html` | Uygulamanın tamamı: Bugün, Odak & Koç, Soru Motoru, Öğretmen AI, Topluluk, Rütbeler & Giriş, Modlama & Yetki, Oyun Alanı, Kurallar |
+| `chat.html` | Tam ekran öğretmen sohbeti (30 sn bellek, canlı senkron) |
+| `404.html` | GitHub Pages için yönlendirme kopyası (`index.html` ile aynıdır) |
+| `css/app.css` | Tasarım sistemi (koyu tema, mavi→yeşil marka gradyanı) |
+| `js/core.js` | Durum, localStorage, puan/kredi ekonomisi, rütbeler, modal, toast |
+| `js/routines.js` | Günlük rutinler, 15 dk odak sayacı, 4 koçluk modu |
+| `js/questions.js` | 8. sınıf sınırsız soru motoru (6 ders × 3 zorluk) |
+| `js/knowledge.js` | Öğretmen bilgi tabanı (8. sınıf konuları, kural tabanlı) |
+| `js/chatroom.js` | Sohbet motoru: 30 sn bellek + sekmeler arası senkron |
+| `js/ai.js` | Açılış ekranı, Hafif AI indirme, AI listesi, tam ekran sohbet |
+| `js/social.js` | Duyuru, alanlar, canlı ders, arkadaşlar, dershane, sunumlar |
+| `js/ranks.js` | Rütbe kılavuzu, yetkili giriş akışı, şikâyet (R) sistemi |
+| `js/modpanel.js` | Modlama ve yetki paneli, izole mod testi |
+| `js/games.js` | 20 mini oyun + 300 saniyelik oturum motoru |
+| `firestore.rules` | Firebase Firestore güvenlik kuralları |
+| `KULLANIM-KILAVUZU.md` | Yazılım bilmeyen biri için sistemin anlatımı |
+
+## Yerel deneme
+
+```bash
+cd site
+python3 -m http.server 8000
+# tarayıcı: http://localhost:8000
+```
+
+Dosyayı çift tıklayıp `file://` ile açmak da çoğu ekranı çalıştırır; ancak `firestore.rules`
+görüntüleme (`fetch`) ve bazı tarayıcı izinleri (mikrofon/kamera) yalnızca `http(s)` üzerinde çalışır.
+
+## GitHub Pages'e yayınlama (2 yol)
+
+### Yol A — Hızlı (gh-pages dalına yükleme)
+1. GitHub'da `NEH-site/dalinileyikanirim12345-dot.github.io` deposunu aç.
+2. Sağ üstteki dal listesinden **gh-pages** dalına geç.
+3. **Add file → Upload files** ile bu klasörün içindekileri (index.html, 404.html, chat.html, css, js, img, firestore.rules) sürükle-bırak.
+4. Commit mesajı yaz → **Commit changes**. 1–2 dakika içinde site yayında olur.
+5. **Önemli:** `main` dalına yapılan her push, `Deploy GitHub Pages` iş akışını çalıştırır ve gh-pages'i
+   eski React derlemesiyle yeniden yazar. Kalıcı olması için Yol B'yi kullan ya da Actions sekmesinden
+   `Deploy GitHub Pages` iş akışını devre dışı bırak.
+
+### Yol B — Kalıcı (main dalında `site/` klasörü + yeni iş akışı)
+1. `main` dalında depo köküne `site` adlı klasör oluşturup bu klasörün içeriğini yükle.
+2. `.github/workflows/deploy-pages.yml` dosyasını bu paketteki `deploy-pages.yml` ile değiştir
+   (artık `pnpm build` yapmaz; doğrudan `site/` klasörünü gh-pages'e yayınlar).
+3. Settings → Pages → Source: **Deploy from a branch → gh-pages / (root)** olarak kalsın.
+4. `main`'e push sonrası Actions → Deploy GitHub Pages çalışır ve site yayınlanır.
+
+## Firebase (isteğe bağlı, gerçek çok kullanıcılı sürüm için)
+
+Bu sürüm verileri cihazda (`localStorage`) saklar. Gerçek sınıf/okul ölçeğinde kullanmak için:
+
+1. Firebase Console → `hersey-dahil-ba45c` projesi → **Firestore Database → Rules** → `firestore.rules`
+   içeriğini yapıştır (ya da `firebase deploy --only firestore:rules`).
+2. Authentication → Sign-in method: Email/Password, Google, Phone aç.
+3. Authentication → Settings → Authorized domains: `dalinileyikanirim12345-dot.github.io` ekle.
+4. Kurallar şunları garanti eder:
+   - kullanıcı kendi `role`, `bannedUntil`, `points` alanını serbestçe değiştiremez;
+   - tek yazımda en fazla +25 puan, +1 kredi; günde en fazla 6 kredi, toplam en fazla 10 kredi;
+   - `gameSecondsToday` ve `gameSessions.seconds` **300 saniyeyi geçemez**;
+   - `dershane` odasında iki mesaj arası **en az 5 saniye**; diğer odalarda 2 saniye;
+   - rütbe dağıtımı yalnızca Yüksek Yetki/Admin; `yuksekYetki` yalnızca Yüksek Yetki tarafından verilir;
+   - diğer tüm yollar varsayılan olarak kapalıdır.
+
+## Yerel (statik) sürümün dürüst sınırları
+
+- Tüm veriler **yalnızca bu tarayıcıda** (`localStorage`) tutulur; başka cihazla paylaşılmaz.
+- Sohbet, duyuru, canlı ders odası: bu sürümde mesajlar cihaz içinde; canlı ders mikrofon/kamera/ekran
+  paylaşımı gerçek tarayıcı iznine bağlıdır ama karşı tarafa iletilmez (sunucu yok).
+- “Hafif AI (Mini-Algoritma Lite)” indirmesi **simülasyondur** (14 MB, % ve kalan süre gösterilir);
+  sohbet yanıtları `js/knowledge.js` içindeki kural tabanlı bilgi tabanından gelir. Gerçek bir dil
+  modeli (LLM) değildir; yanıtlar 30 saniye bellekte kalır ve sonra silinir.
+- Yetkili Girişi demo kodu: `NEH-YETKI` (yalnızca paneli denemek içindir; gerçek kimlik doğrulaması
+  Firebase Authentication ile yapılmalıdır).
+- EXE Paketleri (900 MB+) listesi yalnızca bilgi amaçlıdır; bu sürümde indirme yapılmaz.
+
+## Lisans ve içerik
+
+Soru motoru ve bilgi tabanı 8. sınıf MEB müfredatına göre hazırlanmış özgün içeriktir.
+Logo ve ikonlar projenin kendi varlıklarıdır.
