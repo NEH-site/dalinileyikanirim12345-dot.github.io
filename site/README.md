@@ -55,14 +55,30 @@ görüntüleme (`fetch`) ve bazı tarayıcı izinleri (mikrofon/kamera) yalnızc
 3. Settings → Pages → Source: **Deploy from a branch → gh-pages / (root)** olarak kalsın.
 4. `main`'e push sonrası Actions → Deploy GitHub Pages çalışır ve site yayınlanır.
 
-## Firebase (isteğe bağlı, gerçek çok kullanıcılı sürüm için)
+## Firebase (eklendi — Auth + Firestore)
 
-Bu sürüm verileri cihazda (`localStorage`) saklar. Gerçek sınıf/okul ölçeğinde kullanmak için:
+Firebase projesi (`hersey-dahil-ba45c`) siteye bağlandı:
 
-1. Firebase Console → `hersey-dahil-ba45c` projesi → **Firestore Database → Rules** → `firestore.rules`
+- `js/firebase-config.js` → yapılandırma (bu değerler tarayıcıya açık kimliklerdir, gizli değildir).
+- `js/firebase.js` → modül olarak yüklenir; SDK **11.10.0** gstatic CDN'den gelir. İnternet yoksa
+  uygulama sessizce `localStorage` ile çalışmaya devam eder (site çökmez).
+- **Rütbeler & Giriş → “Bulut Hesabı (Firebase)”** kartından **Google ile Giriş Yap** ya da
+  **e-posta bağlantısı** (şifresiz) ile girilir. Sol menünün altında `Bulut: …` durumu görünür.
+- Giriş yapılınca `users/{uid}` belgesi oluşturulur/eşitlenir: puan, kredi, günlük kredi, gün,
+  günlük çalışma saniyesi, günlük oyun saniyesi (en fazla 1800 = 6 oturum × 300 sn) ve ad.
+  **Rütbe ve ceza buluttan gelir, kullanıcı değiştiremez.** Eşitleme, kural sınırlarına uymak için
+  parça parça yazılır (tek yazımda +25 puan, +1 kredi).
+- Şikâyet (kırmızı R) gönderilince aynı kayıt oturum açıksa `complaints` koleksiyonuna da yazılır.
+
+### Firebase Console'da yapılacaklar (bir kez)
+1. Firebase Console → `hersey-dahil-ba45c` → **Firestore Database → Rules** → `firestore.rules`
    içeriğini yapıştır (ya da `firebase deploy --only firestore:rules`).
-2. Authentication → Sign-in method: Email/Password, Google, Phone aç.
-3. Authentication → Settings → Authorized domains: `dalinileyikanirim12345-dot.github.io` ekle.
+2. **Authentication → Sign-in method**: Google'ı aç; Email/Password altında
+   “Email link (passwordless sign-in)” seçeneğini aç.
+3. **Authentication → Settings → Authorized domains**: `neh-site.github.io` ekle
+   (yoksa Google girişi `auth/unauthorized-domain` hatası verir).
+
+### Kuralların garantileri
 4. Kurallar şunları garanti eder:
    - kullanıcı kendi `role`, `bannedUntil`, `points` alanını serbestçe değiştiremez;
    - tek yazımda en fazla +25 puan, +1 kredi; günde en fazla 6 kredi, toplam en fazla 10 kredi;
