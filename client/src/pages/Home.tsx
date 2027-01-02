@@ -53,6 +53,7 @@ import { addLeaderboardPoints, pointsForDifficulty } from "../lib/leaderboard";
 import { removeExpiredMessages, secondsUntilExpiry } from "../lib/transientChatMemory";
 import { getCreditState, recordStudyQuestion, spendGameCredits } from "../lib/studyCredits";
 const CommunityPromotion = lazy(() => import("../components/CommunityPromotion"));
+const RoomsPanel = lazy(() => import("../components/RoomsPanel"));
 const StudyTools = lazy(() => import("../components/StudyTools"));
 const StudentPanels = lazy(() => import("../components/StudentPanels"));
 const MegaLearningHub = lazy(() => import("../components/MegaLearningHub"));
@@ -706,6 +707,11 @@ export default function Home() {
           </div>
 
           <DailyRoutines onProgress={(completed, total, percent) => setRoutineStats({ completed, total, percent })} />
+          <section className="rooms-home-card" aria-label="Sesli ve görüntülü odalar">
+            <div className="panel-head"><div className="panel-title"><div className="coach-avatar"><Video size={17} /></div><div><div className="eyebrow">YENİ · SESLİ &amp; GÖRÜNTÜLÜ</div><h2>Arkadaş odaları, toplum sesli sohbet ve görüntülü dershane</h2></div></div></div>
+            <Suspense fallback={<div className="lazy-panel-loading" role="status">Odalar açılıyor…</div>}><RoomsPanel /></Suspense>
+          </section>
+
 
           <section className="qwen-home-card" aria-label="Qwen3 yerel yapay zeka kurulumu">
             <div className="qwen-home-copy"><span className="section-kicker"><span /> CİHAZINDA ÇALIŞIR · QWEN3 İSTEĞE BAĞLI</span><h2>Yapay Öğretmen, Soru Alanı ve Dershane için Qwen3</h2><p>İlk girişte en hafif model otomatik hazırlanmaya çalışır; bağlantı yoksa temel algoritma yanıtları kullanılabilir. Daha iyi ortak model olan Qwen3’ü bir kez indirip bu üç alanda kullanabilirsin. WebGPU destekli cihazlarda yaklaşık 335 MB; Qwen3 indirmesi düğmeye basınca başlar.</p></div>

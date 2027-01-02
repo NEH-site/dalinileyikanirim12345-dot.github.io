@@ -181,5 +181,29 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if signedIn() && resource.data.authorId == request.auth.uid || isAdmin();
     }
+
+    // ---------- Sesli / görüntülü odalar (dashboard kartı) ----------
+    match /rooms/{roomId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.type in ['arkadas', 'toplum', 'dershane']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.closed == false;
+      allow update: if signedIn() && resource.data.hostUid == request.auth.uid
+        && request.resource.data.hostUid == resource.data.hostUid;
+      allow delete: if signedIn() && resource.data.hostUid == request.auth.uid;
+
+      match /signal/{sigId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.kind in ['hi', 'offer', 'answer', 'ice', 'bye'];
+        allow update: if false;
+        allow delete: if signedIn() && (resource.data.from == request.auth.uid || isAdmin());
+      }
+    }
   }
 }
