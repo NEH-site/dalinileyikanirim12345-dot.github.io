@@ -1,35 +1,33 @@
-name: Deploy GitHub Pages (Öğrenci Hayatı — statik site)
-
-# Bu iş akışı, main dalındaki "site" klasörünü olduğu gibi gh-pages dalına yayınlar.
-# Derleme (pnpm/vite) yapmaz. Depodaki eski deploy-pages.yml dosyasının YERİNE konur.
-
+name: Deploy GitHub Pages
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: site klasörünü denetle
+      - name: Set up Node and pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - name: Install dependencies and build for user Pages URL
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
         run: |
-          if [ ! -f site/index.html ]; then
-            echo "HATA: site/index.html bulunamadı. Önce 'site' klasörünü main dalına yükleyin."
-            exit 1
-          fi
-          ls -la site
-
-      - name: gh-pages dalına yayınla
+          pnpm install --frozen-lockfile
+          VITE_BASE_PATH=/ pnpm build:static
+          cp dist/public/index.html dist/public/404.html
+      - name: Publish to gh-pages
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
-          publish_dir: ./site
-          force_orphan: true
+          publish_dir: ./dist/public
