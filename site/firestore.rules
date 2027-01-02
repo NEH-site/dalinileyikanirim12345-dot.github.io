@@ -225,6 +225,44 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ============================================================
+    // rooms/{roomId} — sesli / görüntülü odalar + görüntülü dershane
+    // signal/{sigId} — WebRTC sinyalleri (SDP / ICE), 4 KB'tan küçük
+    // ============================================================
+    match /rooms/{roomId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && !isBanned()
+        && request.resource.data.hostUid == uid()
+        && request.resource.data.type in ['arkadas', 'toplum', 'dershane']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.closed == false
+        && (request.resource.data.type != 'dershane' || isStaff())
+        && (request.resource.data.type != 'toplum' || isStaff() || userDoc().points >= 100);
+
+      allow update: if signedIn() && !isBanned()
+        && resource.data.hostUid == uid()
+        && request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.type == resource.data.type
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 60;
+
+      allow delete: if isAdmin() || (signedIn() && resource.data.hostUid == uid());
+
+      match /signal/{sigId} {
+        allow read: if signedIn();
+        allow create: if signedIn() && !isBanned()
+          && request.resource.data.from == uid()
+          && request.resource.data.kind in ['hi', 'offer', 'answer', 'ice', 'bye']
+          && request.resource.data.at == request.time;
+        allow update: if false;
+        allow delete: if isAdmin() || (signedIn() && resource.data.from == uid());
+      }
+    }
+
     // Diğer bütün yollar kapalıdır (varsayılan olarak reddet)
     match /{document=**} {
       allow read, write: if false;

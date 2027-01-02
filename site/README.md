@@ -103,3 +103,14 @@ Firebase projesi (`hersey-dahil-ba45c`) siteye bağlandı:
 
 Soru motoru ve bilgi tabanı 8. sınıf MEB müfredatına göre hazırlanmış özgün içeriktir.
 Logo ve ikonlar projenin kendi varlıklarıdır.
+
+
+## Sesli / Görüntülü Odalar ve Liderlik Tablosu
+
+- **Topluluk → Sesli & Görüntülü Odalar** (`js/media-rooms.js`)
+  - **Arkadaş Odaları**: özel oda, davet kodu, ses + kamera.
+  - **Toplum Sesli Toplu Sohbet**: herkese açık, sesli (kamera yok).
+  - Oda açma rütbeleri: arkadaş odası → herkes; toplum sesli oda → en az **Sıradan Öğrenci (100 puan)** ya da öğretmen/yetkili; **Görüntülü Dershane** → öğretmen, idare, yetkili, admin.
+  - Oda içinde: 🎤 mikrofon, 📷 kamera, 🖥️ ekran paylaşımı (dershane), ✋ el kaldır, **Ayrıl** (seni çıkarır, mikrofon/kamerayı kapatır), **Bitir** (odanın kurucusu ya da yetkili odayı herkes için kapatır), katılımcı listesi ve her katılımcı için kırmızı **R** (şikâyet).
+- Ses/görüntü **WebRTC** ile tarayıcılar arasında doğrudan akar (STUN: Google STUN). Sinyal aynı cihazdaki pencerelerde `BroadcastChannel`, giriş yapılmışsa Firestore `rooms/{roomId}/signal` üzerinden taşınır. **TURN sunucusu yoktur**: okul ağı gibi sıkı güvenlik duvarı olan ağlarda ses/görüntü kurulamayabilir.
+- **Rütbeler & Giriş → Liderlik Tablosu** (`js/leaderboard.js`): giriş varsa Firestore `users` koleksiyonundan ilk 25; giriş yoksa bu cihazdaki puan + örnek sınıf listesi.

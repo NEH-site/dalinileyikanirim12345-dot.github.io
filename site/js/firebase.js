@@ -384,6 +384,70 @@
     bind();
   }
 
+  /* ---------- odalar (sesli/görüntülü) + sinyalleşme + liderlik ---------- */
+  api.cloud = {
+    enabled: function () { return !!(api.ready && api.user && db && sdk && sdk.fsMod); },
+    myUid: function () { return api.user ? api.user.uid : ''; },
+    listenRooms: function (cb) {
+      var F = sdk.fsMod;
+      var q = F.query(F.collection(db, 'rooms'), F.limit(40));
+      return F.onSnapshot(q, function (snap) {
+        var list = [];
+        snap.forEach(function (d) { var v = d.data() || {}; v.id = d.id; list.push(v); });
+        list.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+        cb(list);
+      }, function () { cb([]); });
+    },
+    createRoom: async function (room) {
+      var F = sdk.fsMod;
+      await F.setDoc(F.doc(db, 'rooms', room.id), {
+        type: room.type, name: String(room.name || '').slice(0, 60), subject: String(room.subject || '').slice(0, 40),
+        code: String(room.code || '').slice(0, 8), hostUid: api.user.uid, hostName: String(room.hostName || 'Kurucu').slice(0, 40),
+        hostRole: room.hostRole || 'ogrenci', cap: Number(room.cap) || 16, createdAt: Date.now(), closed: false
+      });
+    },
+    deleteRoom: async function (id) {
+      var F = sdk.fsMod;
+      await F.deleteDoc(F.doc(db, 'rooms', id));
+    },
+    sendSignal: async function (roomId, msg) {
+      var F = sdk.fsMod;
+      await F.addDoc(F.collection(db, 'rooms', roomId, 'signal'), {
+        from: api.user.uid, to: String(msg.to || ''), name: String(msg.name || '').slice(0, 30), role: String(msg.role || 'ogrenci'),
+        kind: String(msg.kind || ''), data: msg.data || null, at: F.serverTimestamp()
+      });
+    },
+    listenSignal: function (roomId, cb) {
+      var F = sdk.fsMod;
+      var seen = {};
+      var q = F.query(F.collection(db, 'rooms', roomId, 'signal'), F.orderBy('at', 'desc'), F.limit(30));
+      return F.onSnapshot(q, function (snap) {
+        snap.docChanges().forEach(function (ch) {
+          var id = ch.doc.id;
+          if (seen[id]) return;
+          var d = ch.doc.data() || {};
+          if (!d.at) return;                       // sunucu zaman damgası henüz gelmedi
+          seen[id] = true;
+          if (d.from === api.user.uid) return;     // kendi mesajını işleme
+          cb({ from: d.from, to: d.to, name: d.name, role: d.role, kind: d.kind, data: d.data });
+        });
+      }, function () {});
+    }
+  };
+
+  /* Liderlik tablosu: buluttaki ilk 25 kullanıcı (puan sırasıyla) */
+  api.topUsers = async function () {
+    if (!api.ready || !api.user || !db) return null;
+    try {
+      var F = sdk.fsMod;
+      var q = F.query(F.collection(db, 'users'), F.orderBy('points', 'desc'), F.limit(25));
+      var snap = await F.getDocs(q);
+      var out = [];
+      snap.forEach(function (d) { var v = d.data() || {}; out.push({ name: v.name, points: Number(v.points) || 0, role: v.role || 'ogrenci' }); });
+      return out;
+    } catch (e) { return null; }
+  };
+
   api.render = render;
   api.onChange = function (fn) { if (typeof fn === 'function') listeners.push(fn); };
 

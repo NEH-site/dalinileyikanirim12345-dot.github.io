@@ -215,8 +215,8 @@
   }
 
   /* ---------------- dışa açılan ---------------- */
-  function init() { renderGuide(); renderFlow(); renderComplaints(); }
+  function init() { renderGuide(); renderFlow(); renderComplaints(); if (window.OHLeaderboard) OHLeaderboard.refresh(); }
 
   window.OHReport = { open: openReport, REASONS: REASONS };
-  window.OHRanks = { init: init, render: function () { renderGuide(); renderFlow(); renderComplaints(); } };
+  window.OHRanks = { init: init, render: function () { renderGuide(); renderFlow(); renderComplaints(); if (window.OHLeaderboard) OHLeaderboard.refresh(); } };
 })();

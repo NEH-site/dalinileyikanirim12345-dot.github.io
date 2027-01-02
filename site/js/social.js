@@ -102,6 +102,8 @@
       case 'dershane': html = viewDershane(); break;
       case 'alanlar': html = viewAlanlar(); break;
       case 'sunum': html = viewSunum(); break;
+      case 'odalar': html = window.OHRooms ? OHRooms.viewRooms() : '<div class="empty">Oda modülü yüklenemedi.</div>'; break;
+      case 'dershanevideo': html = window.OHRooms ? OHRooms.viewClassrooms() : '<div class="empty">Dershane modülü yüklenemedi.</div>'; break;
     }
     p.innerHTML = html;
     bindPanel();
@@ -313,6 +315,11 @@
   function bindPanel() {
     var p = panel(); if (!p) return;
 
+    /* sekme içi yönlendirme düğmeleri */
+    p.querySelectorAll('[data-goto-tab]').forEach(function (b) {
+      b.addEventListener('click', function () { tab = b.getAttribute('data-goto-tab'); curTopic = null; renderPanel(); });
+    });
+
     /* R (şikâyet) düğmeleri */
     p.querySelectorAll('[data-report]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -425,6 +432,8 @@
       b.addEventListener('click', function () { openDeck(b.getAttribute('data-deck')); });
     });
 
+    if (window.OHRooms) { try { OHRooms.bind(p); } catch (e) {} }
+
     attachPreview();
   }
 
@@ -485,6 +494,7 @@
         else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
       });
     }
+    if (window.OHRooms) { try { OHRooms.init(); } catch (e) {} }
     renderPanel();
   }
 

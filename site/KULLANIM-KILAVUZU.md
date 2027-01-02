@@ -343,3 +343,34 @@ puan gelmeye devam eder. Kredi çantan doluysa (10) da yeni kredi eklenmez.
 
 **Çalışmazsa:** Kartta kırmızı bir uyarı çıkar. En sık nedeni: Firebase Console → Authentication →
 Settings → **Authorized domains** listesinde `neh-site.github.io` olmamasıdır (Google girişi için şart).
+
+
+---
+
+## 13. SESLİ / GÖRÜNTÜLÜ ODALAR, GÖRÜNTÜLÜ DERSHANE VE LİDERLİK TABLOSU
+
+**Arkadaş odası (sesli + görüntülü):** Topluluk → **Sesli & Görüntülü Odalar** → “Arkadaş odası aç”.
+Oda açılınca 5 harfli bir **davet kodu** oluşur; arkadaşın “Davet kodu” kutusuna yazıp **Kodla katıl** der.
+Oda en fazla 4 kişiliktir ve özeldir.
+
+**Toplum sesli toplu sohbet:** aynı sekmedeki “Toplum Sesli Toplu Sohbet” bölümü; herkese açıktır,
+kamera yoktur, sesli konuşulur. Oda açmak için en az **Sıradan Öğrenci (100 puan)** gerekir.
+
+**Görüntülü Dershane:** Topluluk → **Görüntülü Dershane**. Öğretmen (branş), idare, yetkili ve admin
+dershane açar; öğrenciler **Katıl** der. Öğretmen **🖥️ Ekran paylaş** ile ekranını gösterebilir; öğrenciler
+**✋ El kaldır** ile söz ister. Herkes birbirinin kamerasını görür.
+
+**Odadayken düğmeler:** 🎤 Mikrofon · 📷 Kamera · 🖥️ Ekran (öğretmen) · ✋ El kaldır ·
+**Ayrıl** (seni çıkarır, mikrofon/kamerayı kapatır) · **⛔ Bitir** (yalnızca odayı kuran ya da yetkili;
+odayı herkes için kapatır). Katılımcıların yanındaki kırmızı **R** ile şikâyet edebilirsin.
+
+**Kamera/mikrofon izni:** tarayıcı ilk seferde izin sorar. İzin vermezsen oda **izleyici** modunda açılır;
+katılımcıları görürsün, senin sesin/kameran gitmez.
+
+**Başka cihazla bağlanmak:** iki tarafın da “Rütbeler & Giriş → Bulut Hesabı (Firebase)” ile giriş yapması
+gerekir. Giriş yoksa yalnızca aynı cihazdaki pencereler birbirini görür. Okul ağı gibi güvenlik duvarı olan
+ağlarda ses kurulamayabilir; bu durumda katılımcı listesi ve el kaldırma çalışır.
+
+**Liderlik Tablosu:** Rütbeler & Giriş ekranında, rütbe kılavuzunun hemen altındadır. Sıralama **Çalışma
+Puanı**’na göre yapılır; oyun skoru tabloyu etkilemez. Giriş yapıldıysa buluttaki ilk 25, yapılmadıysa
+bu cihazdaki puanın ve örnek sınıf listesi görünür. Senin satırın yeşil çerçevelidir.
