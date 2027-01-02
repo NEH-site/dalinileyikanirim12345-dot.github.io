@@ -15,6 +15,8 @@ Yayın adresi: **https://neh-site.github.io/dalinileyikanirim12345-dot.github.io
 | `js/routines.js` | Günlük rutinler, 15 dk odak sayacı, 4 koçluk modu |
 | `js/questions.js` | 8. sınıf sınırsız soru motoru (6 ders × 3 zorluk) |
 | `js/knowledge.js` | Öğretmen bilgi tabanı (8. sınıf konuları, kural tabanlı) |
+| `js/firebase-config.js` | Firebase proje yapılandırması (`hersey-dahil-ba45c`) |
+| `js/firebase.js` | Firebase Auth + Firestore katmanı (Google / e-posta bağlantısı, `users/{uid}` eşitleme, şikâyet kaydı) |
 | `js/chatroom.js` | Sohbet motoru: 30 sn bellek + sekmeler arası senkron |
 | `js/ai.js` | Açılış ekranı, Hafif AI indirme, AI listesi, tam ekran sohbet |
 | `js/social.js` | Duyuru, alanlar, canlı ders, arkadaşlar, dershane, sunumlar |

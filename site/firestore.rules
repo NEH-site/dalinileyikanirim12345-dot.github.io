@@ -3,8 +3,9 @@ rules_version = '2';
 // ============================================================
 // ÖĞRENCİ HAYATI — Firestore güvenlik kuralları
 // Amaç: kullanıcı kendi rütbesini / cezasını / puanını serbestçe
-// DEĞİŞTİREMEZ; puan artışı sınırlıdır; oyun süresi 300 saniyeyi
-// GEÇEMEZ; yazılı sohbet dershanesinde mesajlar arası 5 saniye
+// DEĞİŞTİREMEZ; puan artışı sınırlıdır (tek yazımda +25, günde en fazla
+// 6 kredi); tek oyun oturumu 300 saniyeyi GEÇEMEZ (günde en fazla 6
+// oturum = 1800 sn); yazılı sohbet dershanesinde mesajlar arası 5 saniye
 // BEKLENİR. Yayınlama: Firebase Console → Firestore → Rules
 // ya da: firebase deploy --only firestore:rules
 // ============================================================
@@ -65,7 +66,7 @@ service cloud.firestore {
         && a.studySecondsToday >= 0
         && a.studySecondsToday <= 86400
         && a.gameSecondsToday >= 0
-        && a.gameSecondsToday <= 300                            // OYUN SÜRESİ 300 SANİYEYİ GEÇEMEZ
+        && a.gameSecondsToday <= 1800                           // GÜNDE EN FAZLA 6 OTURUM × 300 sn; oturum başına 300 sn
         && a.name is string && a.name.size() <= 40
         && (a.lastMessageAt == b.lastMessageAt
             || (b.lastMessageAt == null && a.lastMessageAt == request.time)

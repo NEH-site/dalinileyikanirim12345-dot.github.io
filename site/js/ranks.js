@@ -186,7 +186,11 @@
           } else {
             OH.toast('Şikâyetin alındı. Yetkililer inceleyecek.', 'good');
           }
-          OH.save(); OH.closeModal(); renderComplaints();
+          OH.save();
+          if (window.OHFirebase && typeof window.OHFirebase.reportComplaint === 'function') {
+            window.OHFirebase.reportComplaint({ target: target, reason: reason, note: note });
+          }
+          OH.closeModal(); renderComplaints();
           if (window.OHApp) OHApp.refresh();
         });
       }

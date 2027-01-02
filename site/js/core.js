@@ -103,6 +103,7 @@
       correct: 0, todayCorrect: 0,
       correctSinceCredit: 0,
       focusMinutes: 0, todayMinutes: 0, focusSessions: 0,
+      gameSecondsToday: 0,
       coach: 'motive',
       bySubject: {},                // { matematik: { answered, correct } }
       history: [],                  // son 200 soru kimliği
@@ -135,6 +136,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
     catch (e) { toast('Tarayıcı hafızası dolu ya da kapalı; ilerleme kaydedilemiyor.', 'bad'); }
     for (var i = 0; i < subs.length; i++) { try { subs[i](state); } catch (e) {} }
+    if (window.OHFirebase && typeof window.OHFirebase.queueSync === 'function') { try { window.OHFirebase.queueSync(); } catch (e) {} }
     emit();
   }
 
@@ -148,6 +150,7 @@
     state.todayCorrect = 0;
     state.todayMinutes = 0;
     state.earnedCreditsToday = 0;
+    state.gameSecondsToday = 0;
     state.routines.forEach(function (r) { if (r.builtin || r.daily !== false) r.done = false; });
     save();
     return true;

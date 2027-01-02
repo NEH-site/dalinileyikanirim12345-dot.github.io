@@ -285,9 +285,10 @@ Kuralları yüklemek için: Firebase Console → **Firestore Database → Rules*
 ## 9. VERİLER NEREDE SAKLANIR?
 
 - Rutinler, puan, kredi, sohbet, duyurular, arkadaşlar, oyun rekorları → **tarayıcının hafızası (localStorage)**.
-- Yani veriler **bu cihazda** kalır; başka bir bilgisayarda/telefonda görünmez.
+- Giriş yapmazsan veriler **bu cihazda** kalır; başka bir bilgisayarda/telefonda görünmez.
 - Tarayıcı verilerini temizlersen ilerleme sıfırlanır.
-- Gerçek çok kullanıcılı okul sürümü için Firebase bağlanır (bkz. `README.md`).
+- **Bulut Hesabı (Firebase)** ile giriş yaparsan puan, kredi, günlük süre ve rütben `users/{uid}` belgesine
+  eşitlenir (bkz. bölüm 12).
 
 ---
 
@@ -317,4 +318,28 @@ puan gelmeye devam eder. Kredi çantan doluysa (10) da yeni kredi eklenmez.
 
 **Sohbet Dershane’ye yazamıyorum.** Son mesajından 5 saniye geçmesini bekle; ekranda kalan saniye yazar.
 
-**İlerlememi başka cihazda göremiyorum.** Bu sürümde veriler yalnızca kullandığın cihazda saklanır.
+**İlerlememi başka cihazda göremiyorum.** Giriş yapmadıysan veriler yalnızca kullandığın cihazda saklanır.
+“Rütbeler & Giriş → Bulut Hesabı (Firebase)” bölümünden Google ile giriş yaparsan puanın ve kredin hesabına eşitlenir.
+
+---
+
+## 12. BULUT HESABI (FIREBASE)
+
+**Nerede?** Sol menü → **Rütbeler & Giriş** ekranının en altındaki **“Bulut Hesabı (Firebase)”** kartı.
+
+**Kartta ne var?**
+- **Google ile Giriş Yap** → Google hesabınla giriş yapar (tarayıcı bir pencere açar).
+- **E-posta kutusu + “E-posta Bağlantısı Gönder”** → yazdığın adrese şifresiz giriş bağlantısı yollar;
+  e-postandaki bağlantıya tıklayınca giriş yapılmış olur.
+- Giriş yapınca kart şunu gösterir: **“Giriş yapıldı: adın · e-postan”**, **“Son eşitleme: saat”**,
+  **“Şimdi eşitle”** ve **“Çıkış yap”** düğmeleri.
+
+**Ne eşitlenir?** Puan, kredi, günlük kredi hakkı, gün, günlük çalışma süresi, günlük oyun süresi (en fazla
+1800 saniye = 6 oturum) ve adın. **Rütbe ve ceza buluttan gelir; kullanıcı bunları değiştiremez.**
+
+**Şikâyet:** Kırmızı R ile gönderdiğin şikâyet, giriş yaptıysan `complaints` koleksiyonuna da yazılır.
+
+**Giriş yapmazsam?** Hiçbir şey değişmez; site eskisi gibi bu cihazda çalışır.
+
+**Çalışmazsa:** Kartta kırmızı bir uyarı çıkar. En sık nedeni: Firebase Console → Authentication →
+Settings → **Authorized domains** listesinde `neh-site.github.io` olmamasıdır (Google girişi için şart).

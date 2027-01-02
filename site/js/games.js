@@ -633,6 +633,7 @@
   function tickSession() {
     if (!session || !session.active) return;
     session.left -= 1;
+    try { OH.state.gameSecondsToday = Math.min(1800, (OH.state.gameSecondsToday || 0) + 1); } catch (e) {}
     var c = $('stageClock'); if (c) c.textContent = fmt(session.left);
     var sc = $('gameClock'); if (sc) sc.textContent = fmt(session.left);
     if (session.left <= 0) endSession(true);
@@ -641,6 +642,7 @@
   function endSession(timeUp) {
     if (!session) return;
     session.active = false;
+    try { OH.save(); } catch (e) {}
     if (session.timer) clearInterval(session.timer);
     clearAll(); closeStage();
     var score = session.score;

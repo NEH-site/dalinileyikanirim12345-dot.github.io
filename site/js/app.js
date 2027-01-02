@@ -54,6 +54,7 @@
       if (name === 'ai' && window.OHAI) { OHAI.renderStatus(); OHAI.renderExtra(); }
       if (name === 'community' && window.OHSocial) OHSocial.render();
       if (name === 'ranks' && window.OHRanks) OHRanks.render();
+      if (name === 'ranks' && window.OHFirebase && window.OHFirebase.render) window.OHFirebase.render();
       if (name === 'mod' && window.OHMod) OHMod.render();
       if (name === 'games' && window.OHGames) OHGames.render();
       if (name === 'rules') renderRules();
